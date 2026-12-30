@@ -1,19 +1,68 @@
+@use 'variables' as *;
+
 :root {
-  font-family: sans-serif;
-  color: #1f1f1f;
-  background: #ffffff;
+  --color-surface-clear: #{$color-surface-clear};
+  --color-dark: #{$color-dark};
+  --color-clear: #{$color-clear};
+  --color-text-clear: #{$color-text-clear};
+  --color-dark-clear: #{$color-dark-clear};
+  --shadow-drop: #{$shadow-drop};
+  --font-family-base: #{$font-family-base};
+  --font-weight-regular: #{$font-weight-regular};
+  --font-weight-bold: #{$font-weight-bold};
+
+  font-family: var(--font-family-base);
+  color: var(--color-dark);
+  background: var(--color-surface-clear);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--color-surface-clear);
 }
 
 body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  background: var(--color-dark-clear);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button,
+[role='button'] {
+  cursor: pointer;
+}
+
+img,
+svg,
+picture,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
 }
 
 main {
   max-width: 72rem;
+  min-height: 100vh;
   margin: 0 auto;
   padding: 2rem;
 }
