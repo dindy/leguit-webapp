@@ -185,3 +185,11 @@ L'application utilise Matomo pour le suivi et l'analyse des interactions des uti
 L'application utilise le géocodage inverse de l'API https://adresse.data.gouv.fr pour la recherche de villes.
 
 L'application utilise l'instance Mobilizon https://leguit.org via son [API](https://leguit.org/api) comme source pour récupérer les événements et les informations associées aux catégories et aux organisateurs.
+
+## Développement et PWA
+
+Installez les dépendances avec `npm ci`, puis lancez `npm run dev`. Pour vérifier la PWA, exécutez `npm run build` puis `npm run preview` : le service worker est activé dans le build de production, sur HTTPS ou sur localhost.
+
+Après une première visite en ligne, l'interface, ses polices et ses ressources sont accessibles hors connexion. Les images consultées sont également mises en cache, dans la limite de 150 images. Le navigateur peut supprimer ce cache lorsque son quota de stockage est atteint.
+
+L'accès aux événements Mobilizon n'est pas encore implémenté : leurs données et leur expiration ne sont donc pas encore prises en charge hors connexion.
