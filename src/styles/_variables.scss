@@ -1,10 +1,16 @@
+@use 'sass:list';
+
 $color-surface-clear: #ffffff;
 $color-dark: #202020;
 $color-clear: #f0f0f0;
 $color-text-clear: #5d5d5d;
 $color-dark-clear: #d4d4d4;
-$shadow-drop: 4px 4px 0 #c7c7c7;
+$shadow-drop: 4px 4px 0 color-mix(in srgb, var(--color-dark) 25%, transparent);
+$shadow-drop-menu: list.set-nth($shadow-drop, 2, 0);
+$shadow-drop-active: list.set-nth(list.set-nth($shadow-drop, 1, 2px), 2, 2px);
 
 $font-family-base: 'Inter', sans-serif;
 $font-weight-regular: 400;
 $font-weight-bold: 700;
+
+$breakpoint-desktop: 48rem;

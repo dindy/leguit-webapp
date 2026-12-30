@@ -28,6 +28,8 @@ Les messages d'erreur et les notifications sont affichés de manière claire et 
 
 L'application sera intégrée en CSS sans utiliser de frameworks externes type Bootstrap ou Tailwind. Les éléments de l'interface seront reproduits à partir des maquettes Figma : https://www.figma.com/design/Cts3PLmPs0lBRwuH2kaOTb/Appli-du-Guit?node-id=0-1&t=Qa8in4NN3jczjiBL-1. Ces maquettes sont accessibles via le serveur MCP pour consultation et référence lors de l'intégration.
 
+Les styles suivent une approche mobile first : les règles de base ciblent les petits écrans et les adaptations aux écrans plus larges utilisent des media queries `min-width`. Les seuils responsive sont centralisés dans `src/styles/_variables.scss`.
+
 ### Ecrans de l'application
 
 #### Ecran d'accueil 
@@ -193,3 +195,11 @@ Installez les dépendances avec `npm ci`, puis lancez `npm run dev`. Pour vérif
 Après une première visite en ligne, l'interface, ses polices et ses ressources sont accessibles hors connexion. Les images consultées sont également mises en cache, dans la limite de 150 images. Le navigateur peut supprimer ce cache lorsque son quota de stockage est atteint.
 
 L'accès aux événements Mobilizon n'est pas encore implémenté : leurs données et leur expiration ne sont donc pas encore prises en charge hors connexion.
+
+Les vues principales sont accessibles aux chemins `/`, `/favoris` et `/selection`. Le serveur de production doit servir `index.html` pour les chemins de l'application afin de permettre l'accès direct et le rechargement des pages.
+
+Le lien « Instance Mobilizon » utilise l'URL définie par `VITE_MOBILIZON_API_URL` (par défaut `https://leguit.org/api`). Le lien « Qui sommes-nous ? » pointe vers `https://info.leguit.org`.
+
+Les styles réutilisables des boutons, y compris leurs états au survol et actif, sont définis dans `src/styles/_buttons.scss` (`button button--round` ou `button button--shortcut`). Le seuil desktop est centralisé dans `src/styles/_variables.scss`. La classe `page-container` aligne les zones principales sur une largeur et des marges intérieures communes en desktop.
+
+Utilisez le composant `AppIcon` pour afficher les icônes du projet : leurs proportions sont conservées et leurs traits restent d'une épaisseur de 1,5 px. Ces icônes sont décoratives ; les contrôles qui les utilisent doivent disposer d'un libellé accessible.

@@ -1,0 +1,322 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import AppIcon from './AppIcon.vue'
+import Logo from './Logo.vue'
+
+const route = useRoute()
+const menuOpen = ref(false)
+const menuDialog = ref<HTMLDialogElement | null>(null)
+const menuButton = ref<HTMLButtonElement | null>(null)
+const instanceUrl = new URL(import.meta.env.VITE_MOBILIZON_API_URL ?? 'https://leguit.org/api')
+instanceUrl.pathname = instanceUrl.pathname.replace(/\/api\/?$/, '/')
+instanceUrl.search = ''
+instanceUrl.hash = ''
+const nestedTitle = computed(() => {
+  if (route.name === 'favorites') return 'Mes favoris'
+  if (route.name === 'recommendations') return 'Sélection du Guit'
+  if (route.name === 'not-found') return 'Page introuvable'
+  return ''
+})
+
+function openMenu() {
+  if (menuDialog.value) {
+    menuDialog.value.showModal()
+    menuOpen.value = true
+  }
+}
+
+function closeMenu() {
+  if (menuDialog.value?.open) {
+    menuDialog.value.close()
+  }
+  menuOpen.value = false
+}
+
+function closeOnBackdrop(event: MouseEvent) {
+  const bounds = menuDialog.value?.getBoundingClientRect()
+  if (bounds && (event.clientX < bounds.left || event.clientX > bounds.right ||
+    event.clientY < bounds.top || event.clientY > bounds.bottom)) {
+    closeMenu()
+  }
+}
+
+function closeOnDesktop() {
+  if (menuOpen.value && menuButton.value && getComputedStyle(menuButton.value).display === 'none') {
+    closeMenu()
+  }
+}
+
+watch(() => route.path, closeMenu)
+onMounted(() => window.addEventListener('resize', closeOnDesktop))
+onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
+</script>
+
+<template>
+  <header class="appbar">
+    <div class="appbar__content page-container">
+      <div class="appbar__leading" :class="{ 'appbar__leading--nested': nestedTitle }">
+        <RouterLink
+          v-if="nestedTitle"
+          class="button button--round appbar__back"
+          :to="{ name: 'home' }"
+          aria-label="Retour à l’accueil"
+        >
+          <AppIcon name="arrowLeft" />
+        </RouterLink>
+        <RouterLink class="appbar__logo" :to="{ name: 'home' }" aria-label="Appli du Guit : accueil">
+          <Logo alt="" />
+        </RouterLink>
+      </div>
+      <span class="appbar__title" aria-hidden="true">
+        <span class="appbar__mobile-title">{{ nestedTitle || 'Suivez le guit' }}</span>
+        <span class="appbar__desktop-title">Suivez le guit</span>
+      </span>
+      <button
+        ref="menuButton"
+        class="button button--round appbar__menu-button"
+        type="button"
+        aria-label="Ouvrir le menu"
+        aria-haspopup="dialog"
+        :aria-expanded="menuOpen"
+        aria-controls="app-menu"
+        @click="openMenu"
+      >
+        <AppIcon name="menu" />
+      </button>
+      <nav class="appbar__desktop-nav" aria-label="Navigation principale">
+        <RouterLink :to="{ name: 'home' }">
+          <AppIcon name="appbarHome" />Accueil
+        </RouterLink>
+        <a :href="instanceUrl.href"><AppIcon name="appbarExternal" />Instance Mobilizon</a>
+        <a href="https://info.leguit.org"><AppIcon name="appbarExternal" />Qui sommes-nous ?</a>
+      </nav>
+    </div>
+  </header>
+
+  <nav class="desktop-shortcuts page-container" aria-label="Accès rapide">
+    <RouterLink class="button button--shortcut" :to="{ name: 'favorites' }">
+      <AppIcon name="star" />Mes favoris
+    </RouterLink>
+    <RouterLink class="button button--shortcut" :to="{ name: 'recommendations' }">
+      <AppIcon name="heart" />Sélection du Guit
+    </RouterLink>
+  </nav>
+
+  <dialog
+    id="app-menu"
+    ref="menuDialog"
+    class="menu"
+    aria-labelledby="menu-title"
+    @cancel.prevent="closeMenu"
+    @close="menuOpen = menuDialog?.open ?? false"
+    @click.self="closeOnBackdrop"
+    @keydown.esc.stop.prevent="closeMenu"
+  >
+    <div class="menu__header">
+      <h2 id="menu-title">Menu</h2>
+      <button class="button button--round" type="button" aria-label="Fermer le menu" autofocus @click="closeMenu">
+        <AppIcon name="cross" />
+      </button>
+    </div>
+    <nav class="menu__links" aria-label="Navigation principale">
+      <RouterLink :to="{ name: 'home' }" @click="closeMenu">
+        <AppIcon name="appbarHome" />Accueil
+      </RouterLink>
+      <RouterLink :to="{ name: 'favorites' }" @click="closeMenu">
+        <AppIcon name="star" />Mes favoris
+      </RouterLink>
+      <RouterLink :to="{ name: 'recommendations' }" @click="closeMenu">
+        <AppIcon name="heart" />Sélection du Guit
+      </RouterLink>
+      <a :href="instanceUrl.href"><AppIcon name="appbarExternal" />Instance Mobilizon</a>
+      <a href="https://info.leguit.org"><AppIcon name="appbarExternal" />Qui sommes-nous ?</a>
+    </nav>
+  </dialog>
+</template>
+
+<style scoped lang="scss">
+@use '../styles/variables' as *;
+
+.appbar {
+  background: var(--color-surface-clear);
+  border-bottom: 1px solid var(--color-dark);
+}
+
+.appbar__content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 59px;
+  padding: 0.5rem 1rem;
+}
+
+.appbar__leading {
+  display: flex;
+  flex: 0 0 42px;
+  align-items: center;
+}
+
+.appbar__leading--nested .appbar__logo {
+  display: none;
+}
+
+.appbar__title,
+.menu__header h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.875rem;
+  letter-spacing: -0.05em;
+}
+
+.appbar__title {
+  text-align: center;
+}
+
+.appbar__desktop-title {
+  display: none;
+}
+
+.menu__header h2 {
+  font-weight: 700;
+  line-height: 19px;
+  letter-spacing: normal;
+}
+
+.appbar__desktop-nav,
+.desktop-shortcuts {
+  display: none;
+}
+
+.menu {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(326px, calc(100% - 32px));
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 32px;
+  border: 0;
+  background: var(--color-dark-clear);
+  box-shadow: var(--shadow-drop-menu);
+  transform: translateX(-100%);
+  transition:
+    transform 250ms ease,
+    display 250ms allow-discrete,
+    overlay 250ms allow-discrete;
+}
+
+.menu[open] {
+  transform: translateX(0);
+}
+
+.menu::backdrop {
+  background-color: rgb(32 32 32 / 0%);
+  transition:
+    background-color 250ms ease,
+    display 250ms allow-discrete,
+    overlay 250ms allow-discrete;
+}
+
+.menu[open]::backdrop {
+  background-color: rgb(32 32 32 / 50%);
+}
+
+@starting-style {
+  .menu[open] {
+    transform: translateX(-100%);
+  }
+
+  .menu[open]::backdrop {
+    background-color: rgb(32 32 32 / 0%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .menu::backdrop {
+    transition: none;
+  }
+}
+
+.menu__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 3.5rem;
+}
+
+.menu__links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2rem;
+}
+
+.menu__links .app-icon {
+  mix-blend-mode: multiply;
+}
+
+.menu__links a,
+.appbar__desktop-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-dark);
+  font-weight: 800;
+  line-height: 1.1875rem;
+  text-decoration: none;
+}
+
+.menu__links a[aria-current='page'],
+.appbar__desktop-nav a[aria-current='page'] {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--color-dark);
+  outline-offset: 4px;
+}
+
+@media (min-width: $breakpoint-desktop) {
+  .appbar__content {
+    justify-content: flex-start;
+    gap: 1rem;
+  }
+
+  .appbar__leading--nested .appbar__logo {
+    display: block;
+  }
+
+  .appbar__back,
+  .appbar__menu-button {
+    display: none;
+  }
+
+  .appbar__mobile-title {
+    display: none;
+  }
+
+  .appbar__desktop-title {
+    display: inline;
+  }
+
+  .appbar__desktop-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-left: auto;
+  }
+
+  .desktop-shortcuts {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+}
+</style>

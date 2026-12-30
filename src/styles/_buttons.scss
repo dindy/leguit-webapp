@@ -1,0 +1,69 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-dark);
+  background: var(--color-surface-clear);
+  box-shadow: var(--shadow-drop);
+  transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
+}
+
+.button img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.button .app-icon rect {
+  fill: none;
+}
+
+.button .app-icon path {
+  transition: stroke 200ms ease;
+}
+
+.button:hover,
+.button:active,
+.button[aria-current='page'] {
+  color: var(--color-surface-clear);
+  background-color: var(--color-dark);
+  box-shadow: var(--shadow-drop-active);
+}
+
+.button:hover .app-icon path,
+.button:active .app-icon path,
+.button[aria-current='page'] .app-icon path {
+  stroke: var(--color-surface-clear);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--color-dark);
+  outline-offset: 4px;
+}
+
+.button--round {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  padding: 5px;
+  border-radius: 50%;
+}
+
+.button--shortcut {
+  gap: 0.5rem;
+  padding: 12px;
+  border-radius: 15px;
+  color: var(--color-dark);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  line-height: 1.1875rem;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .button .app-icon path {
+    transition: none;
+  }
+}

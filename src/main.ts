@@ -2,7 +2,9 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import '@fontsource/inter/latin-400.css'
 import '@fontsource/inter/latin-700.css'
+import '@fontsource/inter/latin-800.css'
 import App from './App.vue'
+import router from './router'
 import './styles/main.scss'
 
-createApp(App).use(createPinia()).mount('#app')
+createApp(App).use(createPinia()).use(router).mount('#app')

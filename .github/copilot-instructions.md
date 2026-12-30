@@ -14,6 +14,7 @@
 - Utilise TypeScript avec un typage explicite et évite les types `any` inutiles.
 - Utilise Pinia pour l'état partagé et réactif; garde les données locales dans les composants uniquement si elles ne sont pas partagées.
 - Utilise Vue.js et SASS. N'ajoute pas Bootstrap, Tailwind ou autre framework CSS externe.
+- Adopte une approche mobile first : définis d'abord les styles pour les petits écrans, puis les adaptations pour les écrans plus larges avec des media queries `min-width`. Centralise les seuils responsive dans `src/styles/_variables.scss`.
 - Intègre les écrans à partir des maquettes Figma fournies dans le README, sans déformation ni rognage des illustrations.
 - Sur les écrans larges à plusieurs colonnes, utilise une présentation masonry en CSS tout en conservant l'ordre chronologique des événements.
 - Implémente les tests automatisés adaptés aux changements apportés et vérifie les comportements principaux avant de finaliser.
