@@ -6,8 +6,16 @@ export interface EventPreview {
   picture: { url: string; alt: string } | null
 }
 
+export interface EventPage {
+  events: EventPreview[]
+  total: number
+}
+
+export const EVENT_PAGE_SIZE = 24
+
 interface SearchEventsResult {
   searchEvents: {
+    total: number
     elements: ({
       uuid: string | null
       title: string | null
@@ -22,8 +30,9 @@ const client = new ApolloClient({
 })
 
 const upcomingEventsQuery = gql`
-  query UpcomingEvents($beginsOn: DateTime!) {
-    searchEvents(beginsOn: $beginsOn, sortBy: START_TIME_ASC, limit: 24, page: 1) {
+  query UpcomingEvents($beginsOn: DateTime!, $page: Int!, $limit: Int!) {
+    searchEvents(beginsOn: $beginsOn, sortBy: START_TIME_ASC, limit: $limit, page: $page) {
+      total
       elements {
         uuid
         title
@@ -36,18 +45,19 @@ const upcomingEventsQuery = gql`
   }
 `
 
-export async function fetchUpcomingEvents(): Promise<EventPreview[]> {
+export async function fetchUpcomingEvents(beginsOn: string, page: number): Promise<EventPage> {
   const { data } = await client.query<SearchEventsResult>({
     query: upcomingEventsQuery,
-    variables: { beginsOn: new Date().toISOString() },
+    variables: { beginsOn, page, limit: EVENT_PAGE_SIZE },
     fetchPolicy: 'no-cache',
   })
 
-  if (!data?.searchEvents || !Array.isArray(data.searchEvents.elements)) {
+  if (!data?.searchEvents || !Array.isArray(data.searchEvents.elements)
+    || !Number.isInteger(data.searchEvents.total) || data.searchEvents.total < 0) {
     throw new Error('Réponse Mobilizon sans liste d’événements.')
   }
 
-  return data.searchEvents.elements.map((event) => {
+  const events = data.searchEvents.elements.map((event) => {
     if (!event?.uuid) throw new Error('Événement Mobilizon sans identifiant.')
 
     return {
@@ -58,4 +68,8 @@ export async function fetchUpcomingEvents(): Promise<EventPreview[]> {
         : null,
     }
   })
+  if (!events.length && data.searchEvents.total > (page - 1) * EVENT_PAGE_SIZE) {
+    throw new Error('Réponse Mobilizon avec une page d’événements manquante.')
+  }
+  return { events, total: data.searchEvents.total }
 }

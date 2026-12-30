@@ -1,3 +1,3 @@
 <template>
-  <h1>Sélection du Guit</h1>
+  <h1 class="visually-hidden">Sélection du Guit</h1>
 </template>

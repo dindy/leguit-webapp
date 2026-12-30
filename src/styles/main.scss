@@ -71,7 +71,8 @@ main {
   margin-inline: auto;
 }
 
-.nested-page-title {
+.nested-page-title,
+.visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;

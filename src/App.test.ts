@@ -6,7 +6,8 @@ import App from './App.vue'
 import { routes } from './router'
 
 vi.mock('./services/mobilizon', () => ({
-  fetchUpcomingEvents: vi.fn().mockResolvedValue([]),
+  EVENT_PAGE_SIZE: 24,
+  fetchUpcomingEvents: vi.fn().mockResolvedValue({ events: [], total: 0 }),
 }))
 
 async function mountApp(path = '/') {

@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import AppIcon from '../components/AppIcon.vue'
 import EventCard from '../components/EventCard.vue'
 import { useEventsStore } from '../stores/events'
 
 const eventsStore = useEventsStore()
 const eventsList = ref<HTMLUListElement | null>(null)
+const loadMoreButton = ref<HTMLButtonElement | null>(null)
 const masonryHeight = ref<number | null>(null)
 let resizeObserver: ResizeObserver | undefined
+let intersectionObserver: IntersectionObserver | undefined
 
 function updateMasonryHeight() {
   const list = eventsList.value
@@ -38,19 +41,43 @@ watch(() => eventsStore.events, async () => {
   updateMasonryHeight()
 }, { immediate: true })
 
+watch(
+  [loadMoreButton, () => eventsStore.loadingMore, () => eventsStore.moreError],
+  ([button, loading, error], [previous]) => {
+    if (previous) intersectionObserver?.unobserve(previous)
+    if (button && !loading && !error) intersectionObserver?.observe(button)
+  },
+  { flush: 'post' },
+)
+
 onMounted(() => {
   if (typeof ResizeObserver !== 'undefined') {
     resizeObserver = new ResizeObserver(updateMasonryHeight)
   }
+  if (typeof IntersectionObserver !== 'undefined') {
+    intersectionObserver = new IntersectionObserver((entries) => {
+      if (!eventsStore.moreError
+        && entries.some((entry) => entry.isIntersecting && entry.target === loadMoreButton.value)) {
+        void eventsStore.loadMore()
+      }
+    }, { rootMargin: '300px 0px' })
+    if (loadMoreButton.value) intersectionObserver.observe(loadMoreButton.value)
+  }
   void eventsStore.loadEvents()
 })
 
-onBeforeUnmount(() => resizeObserver?.disconnect())
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  intersectionObserver?.disconnect()
+})
 </script>
 
 <template>
-  <h1>Accueil</h1>
-  <p v-if="eventsStore.status === 'loading'" role="status">Chargement des événements…</p>
+  <h1 class="visually-hidden">Accueil</h1>
+  <p v-if="eventsStore.status === 'loading'" class="events-loading" role="status">
+    <AppIcon class="events-loading__spinner" name="spinner" />
+    Chargement des événements…
+  </p>
   <div v-else-if="eventsStore.status === 'error'" class="events-error" role="alert">
     <p>Impossible de charger les événements. Vérifiez votre connexion et réessayez.</p>
     <button class="button button--shortcut" type="button" @click="eventsStore.loadEvents">
@@ -72,10 +99,54 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
       <EventCard :event="event" />
     </li>
   </ul>
+  <div
+    v-if="eventsStore.status === 'success' && eventsStore.hasMore"
+    :class="{ 'events-error': eventsStore.moreError }"
+    :role="eventsStore.moreError ? 'alert' : undefined"
+  >
+    <p v-if="eventsStore.moreError">
+      Impossible de charger la suite des événements. Vérifiez votre connexion et réessayez.
+    </p>
+    <p v-if="eventsStore.loadingMore" class="events-loading" role="status">
+      <AppIcon class="events-loading__spinner" name="spinner" />
+      Chargement des événements…
+    </p>
+    <button
+      ref="loadMoreButton"
+      class="button button--shortcut"
+      type="button"
+      :aria-disabled="eventsStore.loadingMore"
+      @click="eventsStore.loadMore"
+    >
+      {{ eventsStore.moreError ? 'Réessayer' : 'Charger plus d’événements' }}
+    </button>
+  </div>
 </template>
 
 <style scoped lang="scss">
 @use '../styles/variables' as *;
+
+.events-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.events-loading__spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .events-loading__spinner {
+    animation: none;
+  }
+}
 
 .events-list {
   --event-columns: 1;

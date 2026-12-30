@@ -1,10 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchUpcomingEvents, type EventPreview } from '../services/mobilizon'
+import { fetchUpcomingEvents, type EventPage } from '../services/mobilizon'
 import HomeView from './HomeView.vue'
 
-vi.mock('../services/mobilizon', () => ({ fetchUpcomingEvents: vi.fn() }))
+vi.mock('../services/mobilizon', () => ({ EVENT_PAGE_SIZE: 24, fetchUpcomingEvents: vi.fn() }))
 
 beforeEach(() => {
   vi.mocked(fetchUpcomingEvents).mockReset()
@@ -20,7 +20,7 @@ function mountHome() {
 
 describe('HomeView', () => {
   it('shows loading then event cards with optional images', async () => {
-    let resolveEvents!: (events: EventPreview[]) => void
+    let resolveEvents!: (page: EventPage) => void
     vi.mocked(fetchUpcomingEvents).mockReturnValue(new Promise((resolve) => {
       resolveEvents = resolve
     }))
@@ -28,10 +28,14 @@ describe('HomeView', () => {
 
     await wrapper.vm.$nextTick()
     expect(wrapper.get('[role="status"]').text()).toContain('Chargement')
-    resolveEvents([
-      { uuid: 'first', title: 'Concert', picture: { url: 'https://example.org/cover.jpg', alt: 'Affiche' } },
-      { uuid: 'second', title: 'Rencontre', picture: null },
-    ])
+    expect(wrapper.find('[role="status"] .app-icon svg').exists()).toBe(true)
+    resolveEvents({
+      events: [
+        { uuid: 'first', title: 'Concert', picture: { url: 'https://example.org/cover.jpg', alt: 'Affiche' } },
+        { uuid: 'second', title: 'Rencontre', picture: null },
+      ],
+      total: 2,
+    })
     await flushPromises()
 
     const cards = wrapper.findAll('article')
@@ -42,7 +46,7 @@ describe('HomeView', () => {
   })
 
   it('shows an explicit empty state', async () => {
-    vi.mocked(fetchUpcomingEvents).mockResolvedValue([])
+    vi.mocked(fetchUpcomingEvents).mockResolvedValue({ events: [], total: 0 })
     const wrapper = mountHome()
     await flushPromises()
 
@@ -51,7 +55,7 @@ describe('HomeView', () => {
   })
 
   it('refreshes upcoming events when returning to the home view', async () => {
-    vi.mocked(fetchUpcomingEvents).mockResolvedValue([])
+    vi.mocked(fetchUpcomingEvents).mockResolvedValue({ events: [], total: 0 })
     const pinia = createPinia()
     const first = mount(HomeView, { global: { plugins: [pinia] } })
     await flushPromises()
@@ -67,7 +71,7 @@ describe('HomeView', () => {
     const logError = vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.mocked(fetchUpcomingEvents)
       .mockRejectedValueOnce(new Error('Réseau indisponible'))
-      .mockResolvedValueOnce([{ uuid: 'first', title: 'Concert', picture: null }])
+      .mockResolvedValueOnce({ events: [{ uuid: 'first', title: 'Concert', picture: null }], total: 1 })
     const wrapper = mountHome()
     await flushPromises()
 
@@ -77,6 +81,91 @@ describe('HomeView', () => {
     await flushPromises()
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.get('article h2').text()).toBe('Concert')
+    wrapper.unmount()
+  })
+
+  it('loads the next page when the sentinel intersects and stops at the end', async () => {
+    let observer: TestIntersectionObserver | undefined
+    class TestIntersectionObserver implements IntersectionObserver {
+      root = null
+      rootMargin = '300px 0px'
+      scrollMargin = '0px'
+      thresholds = [0]
+      target: Element | null = null
+
+      constructor(private callback: IntersectionObserverCallback) {
+        observer = this
+      }
+
+      observe(target: Element) { this.target = target }
+      unobserve() { this.target = null }
+      disconnect() { this.target = null }
+      takeRecords(): IntersectionObserverEntry[] { return [] }
+      trigger(target: Element) {
+        const bounds = target.getBoundingClientRect()
+        this.callback([{
+          target,
+          isIntersecting: true,
+          intersectionRatio: 1,
+          boundingClientRect: bounds,
+          intersectionRect: bounds,
+          rootBounds: null,
+          time: 0,
+        }], this)
+      }
+    }
+    vi.stubGlobal('IntersectionObserver', TestIntersectionObserver)
+    let resolveNext!: (page: EventPage) => void
+    vi.mocked(fetchUpcomingEvents)
+      .mockResolvedValueOnce({ events: [{ uuid: 'first', title: 'Un', picture: null }], total: 25 })
+      .mockReturnValueOnce(new Promise((resolve) => { resolveNext = resolve }))
+    const wrapper = mountHome()
+    await flushPromises()
+
+    const button = wrapper.get('button').element
+    expect(observer?.target).toBe(button)
+    observer?.trigger(button)
+    observer?.trigger(button)
+    await wrapper.vm.$nextTick()
+    expect(fetchUpcomingEvents).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('[role="status"]').text()).toContain('Chargement')
+    expect(wrapper.find('[role="status"] .app-icon svg').exists()).toBe(true)
+    expect(wrapper.findAll('article')).toHaveLength(1)
+
+    resolveNext({
+      events: [
+        { uuid: 'first', title: 'Un', picture: null },
+        { uuid: 'second', title: 'Deux', picture: null },
+      ],
+      total: 25,
+    })
+    await flushPromises()
+    expect(wrapper.findAll('article h2').map((heading) => heading.text())).toEqual(['Un', 'Deux'])
+    expect(wrapper.find('button').exists()).toBe(false)
+    wrapper.unmount()
+    expect(observer?.target).toBe(null)
+  })
+
+  it('preserves loaded events and allows retrying a failed next page', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(fetchUpcomingEvents)
+      .mockResolvedValueOnce({ events: [{ uuid: 'first', title: 'Un', picture: null }], total: 25 })
+      .mockRejectedValueOnce(new Error('Réseau indisponible'))
+      .mockResolvedValueOnce({ events: [{ uuid: 'second', title: 'Deux', picture: null }], total: 25 })
+    const wrapper = mountHome()
+    await flushPromises()
+
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain('suite des événements')
+    expect(wrapper.findAll('article')).toHaveLength(1)
+    expect(fetchUpcomingEvents).toHaveBeenCalledTimes(2)
+
+    await wrapper.get('[role="alert"] button').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.findAll('article h2').map((heading) => heading.text())).toEqual(['Un', 'Deux'])
+    expect(fetchUpcomingEvents).toHaveBeenCalledTimes(3)
     wrapper.unmount()
   })
 
@@ -95,11 +184,14 @@ describe('HomeView', () => {
       }
     }
     vi.stubGlobal('ResizeObserver', TestResizeObserver)
-    vi.mocked(fetchUpcomingEvents).mockResolvedValue([
-      { uuid: 'first', title: 'Un', picture: null },
-      { uuid: 'second', title: 'Deux', picture: null },
-      { uuid: 'third', title: 'Trois', picture: null },
-    ])
+    vi.mocked(fetchUpcomingEvents).mockResolvedValue({
+      events: [
+        { uuid: 'first', title: 'Un', picture: null },
+        { uuid: 'second', title: 'Deux', picture: null },
+        { uuid: 'third', title: 'Trois', picture: null },
+      ],
+      total: 3,
+    })
     const wrapper = mountHome()
     await flushPromises()
     const list = wrapper.get('ul').element as HTMLUListElement

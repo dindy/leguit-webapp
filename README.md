@@ -194,7 +194,7 @@ Installez les dépendances avec `npm ci`, puis lancez `npm run dev`. Pour vérif
 
 Après une première visite en ligne, l'interface, ses polices et ses ressources sont accessibles hors connexion. Les images consultées sont également mises en cache, dans la limite de 150 images. Le navigateur peut supprimer ce cache lorsque son quota de stockage est atteint.
 
-L'accueil charge les 24 premiers événements à venir depuis l'API Mobilizon configurée par `VITE_MOBILIZON_API_URL`. Les données des événements et leur expiration ne sont pas encore prises en charge hors connexion.
+L'accueil charge les événements à venir par pages de 24 depuis l'API Mobilizon configurée par `VITE_MOBILIZON_API_URL`, au fur et à mesure du défilement. Les données des événements et leur expiration ne sont pas encore prises en charge hors connexion.
 
 Les vues principales sont accessibles aux chemins `/`, `/favoris` et `/selection`. Le serveur de production doit servir `index.html` pour les chemins de l'application afin de permettre l'accès direct et le rechargement des pages.
 
