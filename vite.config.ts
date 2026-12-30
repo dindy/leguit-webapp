@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Configure Vue, la PWA installable et l'environnement de test.
 export default defineConfig({
   plugins: [
     vue(),
@@ -25,6 +26,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,webmanifest}'],
+        // Les images sont mises en cache à la demande avec un nombre d'entrées limité.
         runtimeCaching: [
           {
             urlPattern: ({ request }) => request.destination === 'image',

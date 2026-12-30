@@ -11,6 +11,7 @@
 ## Contraintes techniques
 
 - Respecte les conventions existantes du dépôt et privilégie les composants réutilisables.
+- Lors de chaque création ou modification de code, ajoute ou actualise des commentaires concis en français pour comprendre rapidement le rôle du code et expliquer les passages complexes. Évite de commenter chaque ligne ou de répéter l'évidence, et supprime les commentaires devenus inexacts.
 - Utilise TypeScript avec un typage explicite et évite les types `any` inutiles.
 - Utilise Pinia pour l'état partagé et réactif; garde les données locales dans les composants uniquement si elles ne sont pas partagées.
 - Utilise Vue.js et SASS. N'ajoute pas Bootstrap, Tailwind ou autre framework CSS externe.

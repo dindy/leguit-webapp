@@ -33,6 +33,7 @@ const icons = {
 }
 
 const props = defineProps<{ name: keyof typeof icons }>()
+// Les SVG embarqués restent proportionnés ; retirer leurs identifiants évite les collisions.
 const svg = computed(() => icons[props.name]
   .replace('preserveAspectRatio="none"', 'preserveAspectRatio="xMidYMid meet"')
   .replace(/\s+id="[^"]*"/g, ''))
@@ -57,6 +58,7 @@ const svg = computed(() => icons[props.name]
 }
 
 .app-icon :deep(path) {
+  // Garde une épaisseur de trait constante malgré la mise à l'échelle des SVG.
   stroke-width: 1.5px;
   vector-effect: non-scaling-stroke;
 }

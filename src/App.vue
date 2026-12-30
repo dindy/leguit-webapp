@@ -6,6 +6,7 @@ import AppBar from './components/AppBar.vue'
 const route = useRoute()
 const mainContent = ref<HTMLElement | null>(null)
 
+// Après navigation, déplace le focus vers le nouveau contenu pour les utilisateurs au clavier.
 watch(() => route.path, async () => {
   await nextTick()
   mainContent.value?.focus()

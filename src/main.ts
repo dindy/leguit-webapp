@@ -7,4 +7,5 @@ import App from './App.vue'
 import router from './router'
 import './styles/main.scss'
 
+// Initialise l'application avec son état partagé et sa navigation.
 createApp(App).use(createPinia()).use(router).mount('#app')

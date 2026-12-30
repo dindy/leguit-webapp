@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchUpcomingEvents, type EventPage } from '../services/mobilizon'
 import HomeView from './HomeView.vue'
 
+// Simule le service pour vérifier les états de l'accueil et son chargement progressif.
 vi.mock('../services/mobilizon', () => ({ EVENT_PAGE_SIZE: 24, fetchUpcomingEvents: vi.fn() }))
 
 beforeEach(() => {
@@ -86,6 +87,7 @@ describe('HomeView', () => {
 
   it('loads the next page when the sentinel intersects and stops at the end', async () => {
     let observer: TestIntersectionObserver | undefined
+    // Déclenche les intersections explicitement sans dépendre du défilement de jsdom.
     class TestIntersectionObserver implements IntersectionObserver {
       root = null
       rootMargin = '300px 0px'
@@ -171,6 +173,7 @@ describe('HomeView', () => {
 
   it('sizes ordered masonry columns and resets their height on mobile', async () => {
     let observer: TestResizeObserver | undefined
+    // Simule les changements de dimensions, que jsdom ne calcule pas automatiquement.
     class TestResizeObserver implements ResizeObserver {
       constructor(private callback: ResizeObserverCallback) {
         observer = this

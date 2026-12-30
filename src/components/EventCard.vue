@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { EventPreview } from '../services/mobilizon'
 
+// Affiche les informations d'aperçu disponibles sans exiger d'image.
 defineProps<{ event: EventPreview }>()
 </script>
 

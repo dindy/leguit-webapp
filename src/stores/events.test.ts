@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { fetchUpcomingEvents, type EventPage } from '../services/mobilizon'
 import { useEventsStore } from './events'
 
+// Isole le store du réseau pour contrôler l'ordre des réponses paginées.
 vi.mock('../services/mobilizon', () => ({ EVENT_PAGE_SIZE: 24, fetchUpcomingEvents: vi.fn() }))
 
 afterEach(() => {

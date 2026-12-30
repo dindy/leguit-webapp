@@ -8,6 +8,7 @@ const route = useRoute()
 const menuOpen = ref(false)
 const menuDialog = ref<HTMLDialogElement | null>(null)
 const menuButton = ref<HTMLButtonElement | null>(null)
+// Le lien public pointe vers l'instance configurée, sans son chemin d'API ni ses paramètres.
 const instanceUrl = new URL(import.meta.env.VITE_MOBILIZON_API_URL ?? 'https://leguit.org/api')
 instanceUrl.pathname = instanceUrl.pathname.replace(/\/api\/?$/, '/')
 instanceUrl.search = ''
@@ -34,6 +35,7 @@ function closeMenu() {
 }
 
 function closeOnBackdrop(event: MouseEvent) {
+  // Un clic sur le backdrop cible aussi le dialogue : ses coordonnées distinguent l'extérieur.
   const bounds = menuDialog.value?.getBoundingClientRect()
   if (bounds && (event.clientX < bounds.left || event.clientX > bounds.right ||
     event.clientY < bounds.top || event.clientY > bounds.bottom)) {
@@ -42,6 +44,7 @@ function closeOnBackdrop(event: MouseEvent) {
 }
 
 function closeOnDesktop() {
+  // Ferme le dialogue mobile si le redimensionnement rend son bouton invisible.
   if (menuOpen.value && menuButton.value && getComputedStyle(menuButton.value).display === 'none') {
     closeMenu()
   }

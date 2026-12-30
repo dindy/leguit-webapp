@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
 import { routes } from './router'
 
+// Vérifie la navigation et le menu sans dépendre de l'API Mobilizon.
 vi.mock('./services/mobilizon', () => ({
   EVENT_PAGE_SIZE: 24,
   fetchUpcomingEvents: vi.fn().mockResolvedValue({ events: [], total: 0 }),
@@ -58,6 +59,7 @@ describe('navigation', () => {
   it('opens and closes the mobile menu and navigates to favorites', async () => {
     const { wrapper } = await mountApp()
     const dialog = wrapper.get('dialog').element as HTMLDialogElement
+    // Simule les méthodes du dialogue natif absentes de l'environnement de test.
     dialog.showModal = () => dialog.setAttribute('open', '')
     dialog.close = () => {
       dialog.removeAttribute('open')

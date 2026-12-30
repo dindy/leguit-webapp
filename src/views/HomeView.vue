@@ -11,6 +11,7 @@ const masonryHeight = ref<number | null>(null)
 let resizeObserver: ResizeObserver | undefined
 let intersectionObserver: IntersectionObserver | undefined
 
+// Calcule la hauteur nécessaire à l'agencement masonry ordonné par lignes.
 function updateMasonryHeight() {
   const list = eventsList.value
   if (!list) return
@@ -21,7 +22,8 @@ function updateMasonryHeight() {
     return
   }
 
-  // Flex-column wrapping needs a height at least as large as the tallest column.
+  // Le wrapping en colonnes exige une hauteur au moins égale à celle de la colonne la plus haute.
+  // La répartition modulo correspond aux règles CSS d'ordre des cartes.
   const heights = Array<number>(columns).fill(0)
   Array.from(list.children).forEach((item, index) => {
     const margin = parseFloat(getComputedStyle(item).marginBottom)
@@ -30,6 +32,7 @@ function updateMasonryHeight() {
   masonryHeight.value = Math.ceil(Math.max(...heights)) + 1
 }
 
+// Réobserve les cartes après leur rendu : le chargement des images peut modifier leur hauteur.
 watch(() => eventsStore.events, async () => {
   await nextTick()
   resizeObserver?.disconnect()
@@ -41,6 +44,7 @@ watch(() => eventsStore.events, async () => {
   updateMasonryHeight()
 }, { immediate: true })
 
+// Suspend l'observation pendant le chargement ou après une erreur pour éviter les relances en boucle.
 watch(
   [loadMoreButton, () => eventsStore.loadingMore, () => eventsStore.moreError],
   ([button, loading, error], [previous]) => {
@@ -55,6 +59,7 @@ onMounted(() => {
     resizeObserver = new ResizeObserver(updateMasonryHeight)
   }
   if (typeof IntersectionObserver !== 'undefined') {
+    // Anticipe le chargement avant l'arrivée au bouton, qui reste utilisable manuellement.
     intersectionObserver = new IntersectionObserver((entries) => {
       if (!eventsStore.moreError
         && entries.some((entry) => entry.isIntersecting && entry.target === loadMoreButton.value)) {
@@ -204,6 +209,7 @@ onBeforeUnmount(() => {
   }
 
   .events-list--masonry::before {
+    // Force le passage à la colonne suivante tout en conservant l'ordre chronologique visuel.
     content: '';
     flex-basis: 100%;
     width: 1.5rem;

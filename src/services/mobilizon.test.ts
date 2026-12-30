@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EVENT_PAGE_SIZE, fetchUpcomingEvents } from './mobilizon'
 
+// Simule l'API HTTP pour vérifier la requête et la validation des réponses Mobilizon.
 afterEach(() => {
   vi.unstubAllGlobals()
 })

@@ -2,12 +2,14 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { EVENT_PAGE_SIZE, fetchUpcomingEvents, type EventPreview } from '../services/mobilizon'
 
+// Centralise les événements, la pagination et les états de chargement de l'accueil.
 export const useEventsStore = defineStore('events', () => {
   const events = ref<EventPreview[]>([])
   const status = ref<'idle' | 'loading' | 'success' | 'error'>('idle')
   const loadingMore = ref(false)
   const moreError = ref(false)
   const hasMore = ref(false)
+  // La date reste fixe pendant une pagination ; une nouvelle génération invalide les anciennes réponses.
   let beginsOn = ''
   let page = 0
   let generation = 0
@@ -46,6 +48,7 @@ export const useEventsStore = defineStore('events', () => {
     try {
       const result = await fetchUpcomingEvents(beginsOn, nextPage)
       if (request !== generation) return
+      // Les résultats peuvent se chevaucher si la liste distante change entre deux pages.
       const knownIds = new Set(events.value.map((event) => event.uuid))
       const newEvents = result.events.filter((event) => {
         if (knownIds.has(event.uuid)) return false

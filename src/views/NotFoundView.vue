@@ -1,3 +1,4 @@
+<!-- Les routes inconnues proposent un retour explicite vers l'accueil. -->
 <template>
   <div>
     <h1 class="nested-page-title">Page introuvable</h1>

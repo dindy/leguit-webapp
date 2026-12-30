@@ -1,5 +1,6 @@
 import { ApolloClient, HttpLink, InMemoryCache, gql } from '@apollo/client/core'
 
+// Données minimales nécessaires à l'aperçu et à la pagination des événements.
 export interface EventPreview {
   uuid: string
   title: string
@@ -45,6 +46,7 @@ const upcomingEventsQuery = gql`
   }
 `
 
+// Récupère une page chronologique et normalise les champs facultatifs de Mobilizon.
 export async function fetchUpcomingEvents(beginsOn: string, page: number): Promise<EventPage> {
   const { data } = await client.query<SearchEventsResult>({
     query: upcomingEventsQuery,
@@ -68,6 +70,7 @@ export async function fetchUpcomingEvents(beginsOn: string, page: number): Promi
         : null,
     }
   })
+  // Un total annonçant encore des résultats ne doit pas masquer une page manquante.
   if (!events.length && data.searchEvents.total > (page - 1) * EVENT_PAGE_SIZE) {
     throw new Error('Réponse Mobilizon avec une page d’événements manquante.')
   }
