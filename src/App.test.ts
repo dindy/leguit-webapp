@@ -1,8 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
 import { routes } from './router'
+
+vi.mock('./services/mobilizon', () => ({
+  fetchUpcomingEvents: vi.fn().mockResolvedValue([]),
+}))
 
 async function mountApp(path = '/') {
   const router = createRouter({ history: createMemoryHistory(), routes })
@@ -10,7 +15,7 @@ async function mountApp(path = '/') {
   await router.isReady()
   const wrapper = mount(App, {
     attachTo: document.body,
-    global: { plugins: [router] },
+    global: { plugins: [createPinia(), router] },
   })
   return { router, wrapper }
 }
