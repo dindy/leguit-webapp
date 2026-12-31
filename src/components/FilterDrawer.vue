@@ -141,12 +141,7 @@ onBeforeUnmount(() => closeFilter(false))
 }
 
 .filter__dialog {
-  @include drawer.drawer;
-
-  // Plus large que le menu pour conserver des dates faciles à toucher.
-  width: min(24.5625rem, calc(100% - #{$space-8}));
-  padding-inline: clamp(#{$space-4}, 6vw, #{$space-8});
-  overscroll-behavior: contain;
+  @include drawer.filter-drawer;
 }
 
 .filter__header {

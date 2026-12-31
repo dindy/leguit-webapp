@@ -22,7 +22,16 @@ function openPage() {
   pageSearch.value?.reset()
   // Ouverture synchrone avec l'appui pour que le clavier virtuel puisse s'afficher.
   page.value?.showModal()
-  page.value?.querySelector('input')?.focus()
+  // Le panneau est encore hors écran : le focus ne doit pas provoquer de défilement.
+  page.value?.querySelector('input')?.focus({ preventScroll: true })
+}
+
+function closeOnBackdrop(event: MouseEvent) {
+  const bounds = page.value?.getBoundingClientRect()
+  if (bounds && (event.clientX < bounds.left || event.clientX > bounds.right ||
+    event.clientY < bounds.top || event.clientY > bounds.bottom)) {
+    closePage()
+  }
 }
 
 function closePage() {
@@ -50,6 +59,7 @@ watch(() => props.active, (active) => { if (!active) page.value?.close() })
         class="city-picker__page"
         aria-labelledby="city-page-title"
         @cancel.prevent="closePage"
+        @click.self="closeOnBackdrop"
         @keydown.esc.stop.prevent="closePage"
       >
         <header class="city-picker__header">
@@ -68,6 +78,7 @@ watch(() => props.active, (active) => { if (!active) page.value?.close() })
 <style scoped lang="scss">
 @use '../styles/variables' as *;
 @use '../styles/typography' as text;
+@use '../styles/drawer';
 
 .city-picker__trigger {
   @include text.style(control-label);
@@ -92,17 +103,12 @@ watch(() => props.active, (active) => { if (!active) page.value?.close() })
 }
 
 .city-picker__page {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  max-width: none;
-  height: 100dvh;
-  max-height: none;
-  margin: 0;
-  padding: $space-8;
-  overscroll-behavior: contain;
-  border: 0;
-  background: var(--color-dark-clear);
+  @include drawer.filter-drawer;
+}
+
+// Le filtre « Où ? » assombrit déjà la page : ne pas doubler le voile.
+.city-picker__page[open]::backdrop {
+  background-color: transparent;
 }
 
 .city-picker__header {
