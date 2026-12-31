@@ -62,7 +62,7 @@ Applique chaque filtre à la fermeture de son écran. Ne modifie pas les résult
 - Permet de choisir une date de début et éventuellement une date de fin dans un calendrier.
 - Avec seulement une date de début, filtre les événements commençant exactement ce jour.
 - Avec une date de fin, inclut les événements dont la date de début est comprise dans l'intervalle.
-- Propose les raccourcis par défaut « À venir », « Aujourd'hui », « Demain » et « Ce week-end ».
+- Propose les raccourcis par défaut « À venir », « Aujourd'hui », « Demain » et « Ce week-end » (du vendredi au dimanche).
 - Sélectionne « À venir » par défaut.
 - Conserve les raccourcis personnalisés après les raccourcis par défaut, dans l'ordre chronologique d'ajout.
 - Synchronise toujours le raccourci sélectionné avec les dates du calendrier.

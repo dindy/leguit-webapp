@@ -1,12 +1,12 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { EVENT_PAGE_SIZE, fetchUpcomingEvents, type EventPreview } from '../services/mobilizon'
-import { getWhenRange, type WhenRange, type WhenShortcut } from '../utils/when'
+import { getWhenRange, type WhenRange, type WhenSelection } from '../utils/when'
 
 export const useEventsStore = defineStore('events', () => {
   const events = ref<EventPreview[]>([])
   const status = ref<'idle' | 'loading' | 'success' | 'error'>('idle')
-  const selectedWhen = ref<WhenShortcut>('À venir')
+  const selectedWhen = ref<WhenSelection>('À venir')
   const loadingMore = ref(false)
   const moreError = ref(false)
   const hasMore = ref(false)
@@ -60,8 +60,8 @@ export const useEventsStore = defineStore('events', () => {
     }
   }
 
-  function selectWhen(shortcut: WhenShortcut) {
-    selectedWhen.value = shortcut
+  function selectWhen(selection: WhenSelection) {
+    selectedWhen.value = selection
     void loadEvents()
   }
 

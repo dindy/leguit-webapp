@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useEventsStore } from '../stores/events'
-import { whenShortcuts } from '../utils/when'
+import { getWhenLabel, matchShortcut, whenShortcuts } from '../utils/when'
 import AppIcon from './AppIcon.vue'
+import WhenCalendar from './WhenCalendar.vue'
 
 const route = useRoute()
 const eventsStore = useEventsStore()
+const today = ref(new Date())
+const label = computed(() => route.name === 'home' ? getWhenLabel(eventsStore.selectedWhen, today.value) : 'À venir')
+const activeShortcut = computed(() => matchShortcut(eventsStore.selectedWhen, today.value))
 const trigger = ref<HTMLButtonElement | null>(null)
 const dialog = ref<HTMLDialogElement | null>(null)
 const isOpen = ref(false)
@@ -51,6 +55,7 @@ function closeFilter(restoreFocus = true) {
 
 function openFilter() {
   if (dialog.value && !dialog.value.open) {
+    today.value = new Date()
     dialog.value.showModal()
     lockScroll()
     isOpen.value = true
@@ -83,7 +88,7 @@ onBeforeUnmount(() => closeFilter(false))
       ref="trigger"
       class="button when-filter__trigger"
       type="button"
-      :aria-label="`Quand ? : ${route.name === 'home' ? eventsStore.selectedWhen : 'À venir'}`"
+      :aria-label="`Quand ? : ${label}`"
       aria-controls="when-dialog"
       aria-haspopup="dialog"
       :aria-expanded="isOpen"
@@ -91,7 +96,7 @@ onBeforeUnmount(() => closeFilter(false))
     >
       <span class="when-filter__label">
         <AppIcon name="calendar" />
-        <span>{{ route.name === 'home' ? eventsStore.selectedWhen : 'À venir' }}</span>
+        <span>{{ label }}</span>
       </span>
       <span class="when-filter__control">
         <span class="when-filter__caret"><AppIcon name="caretBottom" /></span>
@@ -119,14 +124,15 @@ onBeforeUnmount(() => closeFilter(false))
           v-for="shortcut in whenShortcuts"
           :key="shortcut"
           class="button button--shortcut"
-          :class="{ 'button--selected': eventsStore.selectedWhen === shortcut }"
-          :aria-pressed="eventsStore.selectedWhen === shortcut"
+          :class="{ 'button--selected': activeShortcut === shortcut }"
+          :aria-pressed="activeShortcut === shortcut"
           type="button"
           @click="eventsStore.selectWhen(shortcut)"
         >
           {{ shortcut }}
         </button>
       </div>
+      <WhenCalendar v-if="route.name === 'home'" class="when-filter__calendar" :today="today" />
     </dialog>
   </div>
 </template>
@@ -184,6 +190,15 @@ onBeforeUnmount(() => closeFilter(false))
 
 .when-filter__dialog {
   @include drawer.drawer;
+
+  // Plus large que le menu pour conserver des dates faciles à toucher.
+  width: min(24.5625rem, calc(100% - #{$space-8}));
+  padding-inline: clamp(#{$space-4}, 6vw, #{$space-8});
+  overscroll-behavior: contain;
+}
+
+.when-filter__calendar {
+  margin-top: $space-8;
 }
 
 .when-filter__header {

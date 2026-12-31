@@ -211,7 +211,7 @@ Sur desktop, le détail reprend l'encadrement des cartes ; les raccourcis sont m
 
 Les vues principales sont accessibles aux chemins `/`, `/favoris` et `/selection`. Le serveur de production doit servir `index.html` pour les chemins de l'application afin de permettre l'accès direct et le rechargement des pages.
 
-Sur l'accueil et la sélection, le bouton « Quand ? » ouvre un menu latéral sur mobile et desktop. Sur l'accueil, les raccourcis « À venir », « Aujourd'hui », « Demain » et « Ce week-end » filtrent immédiatement les événements selon leur date de début locale ; la liste est masquée pendant le chargement. Le formulaire de la sélection reste à implémenter.
+Sur l'accueil et la sélection, le bouton « Quand ? » ouvre un menu latéral sur mobile et desktop. Sur l'accueil, les raccourcis « À venir », « Aujourd'hui », « Demain » et « Ce week-end » filtrent immédiatement les événements selon leur date de début locale ; la liste est masquée pendant le chargement. Un calendrier présente le mois en cours (à partir de la semaine courante) et les deux suivants : un premier clic sélectionne un jour, un second clic sur une date postérieure définit la fin de la période, dont un aperçu s'affiche au survol. Le week-end va du vendredi au dimanche. Les raccourcis personnalisés restent à implémenter. Le formulaire de la sélection reste à implémenter.
 
 Le lien « Instance Mobilizon » utilise l'URL définie par `VITE_MOBILIZON_API_URL` (par défaut `https://leguit.org/api`). Le lien « Qui sommes-nous ? » pointe vers `https://info.leguit.org`.
 

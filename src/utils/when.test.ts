@@ -15,16 +15,16 @@ describe('date shortcuts', () => {
     })
   })
 
-  it('selects Saturday and Sunday for weekdays and both days of the current weekend', () => {
+  it('selects Friday to Sunday, for the upcoming or current weekend', () => {
     const expected = {
-      beginsOn: new Date(2026, 2, 28).toISOString(),
+      beginsOn: new Date(2026, 2, 27).toISOString(),
       before: new Date(2026, 2, 30).toISOString(),
     }
-    for (const day of [27, 28, 29]) {
+    for (const day of [26, 27, 28, 29]) {
       expect(getWhenRange('Ce week-end', new Date(2026, 2, day, 12))).toEqual(expected)
     }
     expect(getWhenRange('Ce week-end', new Date(2026, 2, 30, 12))).toEqual({
-      beginsOn: new Date(2026, 3, 4).toISOString(),
+      beginsOn: new Date(2026, 3, 3).toISOString(),
       before: new Date(2026, 3, 6).toISOString(),
     })
   })
