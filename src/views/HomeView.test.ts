@@ -192,18 +192,28 @@ describe('HomeView', () => {
         { uuid: 'first', title: 'Un', picture: null },
         { uuid: 'second', title: 'Deux', picture: null },
         { uuid: 'third', title: 'Trois', picture: null },
+        { uuid: 'fourth', title: 'Quatre', picture: null },
+        { uuid: 'fifth', title: 'Cinq', picture: null },
+        { uuid: 'sixth', title: 'Six', picture: null },
+        { uuid: 'seventh', title: 'Sept', picture: null },
       ],
-      total: 3,
+      total: 7,
     })
     const wrapper = mountHome()
     await flushPromises()
     const list = wrapper.get('ul').element as HTMLUListElement
     list.style.setProperty('--event-columns', '2')
-    Array.from(list.children).forEach((item, index) => {
+    const breaks = list.querySelectorAll('.events-list__break')
+    expect(breaks).toHaveLength(3)
+    breaks.forEach((element) => {
+      expect(element.getAttribute('aria-hidden')).toBe('true')
+      vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ height: 1000 }))
+    })
+    list.querySelectorAll('.events-list__item').forEach((item, index) => {
       const element = item as HTMLLIElement
       element.style.marginBottom = '24px'
       vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(
-        DOMRect.fromRect({ height: [100, 150, 200][index] }),
+        DOMRect.fromRect({ height: [100, 150, 200, 300, 120, 160, 50][index] }),
       )
     })
 
@@ -211,8 +221,18 @@ describe('HomeView', () => {
     expect(getComputedStyle(list).getPropertyValue('--event-columns')).toBe('2')
     observer?.trigger()
     await wrapper.vm.$nextTick()
-    expect(list.style.height).toBe('349px')
+    expect(list.style.height).toBe('683px')
     expect(list.classList.contains('events-list--masonry')).toBe(true)
+
+    list.style.setProperty('--event-columns', '4')
+    observer?.trigger()
+    await wrapper.vm.$nextTick()
+    expect(list.style.height).toBe('359px')
+
+    list.style.setProperty('--event-columns', '3')
+    observer?.trigger()
+    await wrapper.vm.$nextTick()
+    expect(list.style.height).toBe('523px')
 
     list.style.setProperty('--event-columns', '1')
     observer?.trigger()

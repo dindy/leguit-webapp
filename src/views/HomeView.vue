@@ -25,7 +25,7 @@ function updateMasonryHeight() {
   // Le wrapping en colonnes exige une hauteur au moins égale à celle de la colonne la plus haute.
   // La répartition modulo correspond aux règles CSS d'ordre des cartes.
   const heights = Array<number>(columns).fill(0)
-  Array.from(list.children).forEach((item, index) => {
+  list.querySelectorAll('.events-list__item').forEach((item, index) => {
     const margin = parseFloat(getComputedStyle(item).marginBottom)
     heights[index % columns] += item.getBoundingClientRect().height + margin
   })
@@ -40,7 +40,7 @@ watch(() => eventsStore.events, async () => {
   if (!list || !resizeObserver) return
 
   resizeObserver.observe(list)
-  Array.from(list.children).forEach((item) => resizeObserver?.observe(item))
+  list.querySelectorAll('.events-list__item').forEach((item) => resizeObserver?.observe(item))
   updateMasonryHeight()
 }, { immediate: true })
 
@@ -100,9 +100,10 @@ onBeforeUnmount(() => {
     :style="masonryHeight === null ? undefined : { height: `${masonryHeight}px` }"
     aria-label="Événements à venir"
   >
-    <li v-for="event in eventsStore.events" :key="event.uuid">
+    <li v-for="event in eventsStore.events" :key="`event-${event.uuid}`" class="events-list__item">
       <EventCard :event="event" />
     </li>
+    <li v-for="column in 3" :key="`break-${column}`" class="events-list__break" role="presentation" aria-hidden="true"></li>
   </ul>
   <div
     v-if="eventsStore.status === 'success' && eventsStore.hasMore"
@@ -161,9 +162,38 @@ onBeforeUnmount(() => {
   column-gap: 1.5rem;
 }
 
-.events-list li {
+.events-list__item {
   break-inside: avoid;
   margin-bottom: 1.5rem;
+}
+
+.events-list__break {
+  display: none;
+}
+
+// Les ruptures sont placées après les cartes dans le DOM, puis triées à la fin de chaque colonne.
+@mixin masonry-columns($columns) {
+  .events-list {
+    --event-columns: #{$columns};
+    column-count: $columns;
+  }
+
+  .events-list--masonry .events-list__item {
+    width: calc((100% - #{($columns - 1) * 1.5rem}) / #{$columns});
+
+    @for $column from 1 through $columns {
+      &:nth-of-type(#{$columns}n + #{$column}) {
+        order: $column;
+      }
+    }
+  }
+
+  @for $column from 1 through ($columns - 1) {
+    .events-list--masonry .events-list__break:nth-last-child(#{4 - $column}) {
+      display: block;
+      order: $column;
+    }
+  }
 }
 
 .events-error {
@@ -184,10 +214,7 @@ onBeforeUnmount(() => {
 }
 
 @media (min-width: $breakpoint-desktop) {
-  .events-list {
-    --event-columns: 2;
-    column-count: 2;
-  }
+  @include masonry-columns(2);
 
   .events-list--masonry {
     display: flex;
@@ -196,24 +223,9 @@ onBeforeUnmount(() => {
     column-gap: 0;
   }
 
-  .events-list--masonry li {
-    width: calc((100% - 1.5rem) / 2);
-  }
-
-  .events-list--masonry li:nth-child(2n + 1) {
-    order: 1;
-  }
-
-  .events-list--masonry li:nth-child(2n) {
-    order: 2;
-  }
-
-  .events-list--masonry::before {
-    // Force le passage à la colonne suivante tout en conservant l'ordre chronologique visuel.
-    content: '';
+  .events-list--masonry .events-list__break {
     flex-basis: 100%;
     width: 1.5rem;
-    order: 2;
   }
 
   .events-error {
@@ -224,32 +236,11 @@ onBeforeUnmount(() => {
 }
 
 @media (min-width: $breakpoint-wide) {
-  .events-list {
-    --event-columns: 3;
-    column-count: 3;
-  }
-
-  .events-list--masonry li {
-    width: calc((100% - 3rem) / 3);
-  }
-
-  .events-list--masonry li:nth-child(3n + 1) {
-    order: 1;
-  }
-
-  .events-list--masonry li:nth-child(3n + 2) {
-    order: 2;
-  }
-
-  .events-list--masonry li:nth-child(3n) {
-    order: 3;
-  }
-
-  .events-list--masonry::after {
-    content: '';
-    flex-basis: 100%;
-    width: 1.5rem;
-    order: 2;
-  }
+  @include masonry-columns(3);
 }
+
+@media (min-width: $breakpoint-extra-wide) {
+  @include masonry-columns(4);
+}
+
 </style>

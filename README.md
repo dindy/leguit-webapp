@@ -20,7 +20,7 @@ Les événements chargés par l'utilisateur restent en cache, permettant ainsi u
 
 ### Interface utilisateur
 
-L'interface est conçue pour mettre en avant les illustrations (cover) des événements sans jamais les déformer ou les rogner. Sur les écrans larges où plus d'une colonne peuvent être affichées, une présentation en colonnes de type "masonry" sera utilisée avec la technique CSS présentée ici : https://tobiasahlin.com/blog/masonry-with-css/. De cette façon les événements seront présentés dans l'ordre chronologique tout en optimisant l'utilisation de l'espace disponible.
+L'interface est conçue pour mettre en avant les illustrations (cover) des événements sans jamais les déformer ou les rogner. Sur les écrans larges où plus d'une colonne peuvent être affichées, une présentation en colonnes de type "masonry" sera utilisée avec la technique CSS présentée ici : https://tobiasahlin.com/blog/masonry-with-css/. Elle affiche jusqu'à quatre colonnes, avec des éléments de rupture masqués aux technologies d'assistance. De cette façon les événements seront présentés dans l'ordre chronologique tout en optimisant l'utilisation de l'espace disponible.
 
 L'application veille à respecter les critères d'accessibilité, afin que tous les utilisateurs, y compris ceux ayant des besoins spécifiques, puissent naviguer et interagir avec l'interface de manière efficace et agréable. Si des formulaires utilisent des éléments interactifs, ceux-ci seront conçus pour être accessibles via le clavier et compatibles avec les lecteurs d'écran.
 
