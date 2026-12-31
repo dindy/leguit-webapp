@@ -4,7 +4,7 @@ import { fetchUpcomingEvents, type EventPage } from '../services/mobilizon'
 import { useEventsStore } from './events'
 
 const noDetails = {
-  beginsOn: null, showStartTime: false, timezone: null, organizer: null, category: null, tags: [], address: null,
+  beginsOn: '2099-01-01T00:00:00Z', showStartTime: false, timezone: null, organizer: null, category: null, tags: [], address: null,
 }
 
 // Isole le store du réseau pour contrôler l'ordre des réponses paginées.
@@ -29,13 +29,90 @@ it('keeps the pagination date stable and ignores a stale page after a refresh', 
 
   vi.setSystemTime(new Date('2026-12-30T13:00:00Z'))
   const pending = store.loadMore()
-  expect(fetchUpcomingEvents).toHaveBeenNthCalledWith(2, '2026-12-30T12:00:00.000Z', 2)
+  const previousSignal = vi.mocked(fetchUpcomingEvents).mock.calls[1][2]
+  expect(fetchUpcomingEvents).toHaveBeenNthCalledWith(2, '2026-12-30T12:00:00.000Z', 2, expect.any(AbortSignal))
   await store.loadEvents()
-  expect(fetchUpcomingEvents).toHaveBeenNthCalledWith(3, '2026-12-30T13:00:00.000Z', 1)
+  expect(previousSignal?.aborted).toBe(true)
+  expect(fetchUpcomingEvents).toHaveBeenNthCalledWith(3, '2026-12-30T13:00:00.000Z', 1, expect.any(AbortSignal))
 
   resolveNext({ events: [{ ...noDetails, uuid: 'stale', title: 'Ancien', picture: null }], total: 25 })
   await pending
   expect(store.events.map((event) => event.uuid)).toEqual(['fresh'])
   expect(store.loadingMore).toBe(false)
   expect(store.hasMore).toBe(false)
+})
+
+it('aborts superseded filters, keeps old results and ignores out-of-order replies', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2026, 11, 30, 12))
+  const event = (uuid: string, date: Date) => ({
+    ...noDetails, uuid, title: uuid, picture: null, beginsOn: date.toISOString(),
+  })
+  let resolveFirst!: (page: EventPage) => void
+  let resolveSecond!: (page: EventPage) => void
+  vi.mocked(fetchUpcomingEvents)
+    .mockResolvedValueOnce({ events: [event('old', new Date(2026, 11, 31, 12))], total: 1 })
+    .mockReturnValueOnce(new Promise((resolve) => { resolveFirst = resolve }))
+    .mockReturnValueOnce(new Promise((resolve) => { resolveSecond = resolve }))
+  setActivePinia(createPinia())
+  const store = useEventsStore()
+  await store.loadEvents()
+  store.selectWhen('Aujourd’hui')
+  const signal = vi.mocked(fetchUpcomingEvents).mock.calls[1][2]
+  store.selectWhen('Demain')
+  expect(signal?.aborted).toBe(true)
+  expect(store.status).toBe('loading')
+  expect(store.events.map((item) => item.uuid)).toEqual(['old'])
+  resolveSecond({ events: [event('new', new Date(2026, 11, 31, 15))], total: 1 })
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(store.status).toBe('success')
+  resolveFirst({ events: [event('stale', new Date(2026, 11, 30, 15))], total: 1 })
+  await Promise.resolve()
+  expect(store.events.map((item) => item.uuid)).toEqual(['new'])
+})
+
+it('filters by start date across raw API pages and stops at the end of the period', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2026, 11, 30, 12))
+  const event = (uuid: string, date: Date) => ({
+    ...noDetails, uuid, title: uuid, picture: null, beginsOn: date.toISOString(),
+  })
+  vi.mocked(fetchUpcomingEvents)
+    .mockResolvedValueOnce({ events: [event('overlap', new Date(2026, 11, 29, 22))], total: 50 })
+    .mockResolvedValueOnce({
+      events: [event('midnight', new Date(2026, 11, 30)), event('last', new Date(2026, 11, 30, 23, 59))],
+      total: 50,
+    })
+    .mockResolvedValueOnce({ events: [event('next-day', new Date(2026, 11, 31))], total: 75 })
+  setActivePinia(createPinia())
+  const store = useEventsStore()
+  store.selectedWhen = 'Aujourd’hui'
+  await store.loadEvents()
+  expect(store.events.map((item) => item.uuid)).toEqual(['midnight', 'last'])
+  expect(fetchUpcomingEvents).toHaveBeenNthCalledWith(2, new Date(2026, 11, 30).toISOString(), 2, expect.any(AbortSignal))
+  expect(store.hasMore).toBe(true)
+  await store.loadMore()
+  expect(store.events.map((item) => item.uuid)).toEqual(['midnight', 'last'])
+  expect(store.hasMore).toBe(false)
+})
+
+it('keeps old results and blocks their pagination when a new filter fails', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.mocked(fetchUpcomingEvents)
+    .mockResolvedValueOnce({ events: [{ ...noDetails, uuid: 'old', title: 'Ancien', picture: null }], total: 25 })
+    .mockRejectedValueOnce(new Error('Réseau indisponible'))
+    .mockResolvedValueOnce({ events: [], total: 0 })
+  setActivePinia(createPinia())
+  const store = useEventsStore()
+  await store.loadEvents()
+  store.selectedWhen = 'Demain'
+  await store.loadEvents()
+  expect(store.status).toBe('error')
+  expect(store.events.map((item) => item.uuid)).toEqual(['old'])
+  await store.loadMore()
+  expect(fetchUpcomingEvents).toHaveBeenCalledTimes(2)
+  await store.loadEvents()
+  expect(store.status).toBe('success')
+  expect(store.events).toEqual([])
 })

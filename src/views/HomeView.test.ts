@@ -2,10 +2,11 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchUpcomingEvents, type EventPage } from '../services/mobilizon'
+import { useEventsStore } from '../stores/events'
 import HomeView from './HomeView.vue'
 
 const noDetails = {
-  beginsOn: null, showStartTime: false, timezone: null, organizer: null, category: null, tags: [], address: null,
+  beginsOn: '2099-01-01T00:00:00Z', showStartTime: false, timezone: null, organizer: null, category: null, tags: [], address: null,
 }
 
 // Simule le service pour vérifier les états de l'accueil et son chargement progressif.
@@ -86,6 +87,26 @@ describe('HomeView', () => {
     await flushPromises()
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.get('article h2').text()).toBe('Concert')
+    wrapper.unmount()
+  })
+
+  it('hides the previous list when a new filter fails and allows a retry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(fetchUpcomingEvents)
+      .mockResolvedValueOnce({ events: [{ ...noDetails, uuid: 'first', title: 'Concert', picture: null }], total: 1 })
+      .mockRejectedValueOnce(new Error('Réseau indisponible'))
+      .mockResolvedValueOnce({ events: [], total: 0 })
+    const pinia = createPinia()
+    const wrapper = mount(HomeView, { global: { plugins: [pinia] } })
+    await flushPromises()
+    useEventsStore(pinia).selectWhen('Demain')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+    expect(wrapper.find('article').exists()).toBe(false)
+    await wrapper.get('[role="alert"] button').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('article').exists()).toBe(false)
     wrapper.unmount()
   })
 

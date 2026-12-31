@@ -161,6 +161,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
 <style scoped lang="scss">
 @use '../styles/variables' as *;
 @use '../styles/typography' as text;
+@use '../styles/drawer';
 
 .appbar {
   background: var(--color-surface-clear);
@@ -220,55 +221,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
 }
 
 .menu {
-  position: fixed;
-  inset: 0 auto 0 0;
-  width: min(20.375rem, calc(100% - #{$space-8}));
-  max-width: none;
-  height: 100dvh;
-  max-height: none;
-  margin: 0;
-  padding: $space-8;
-  border: 0;
-  background: var(--color-dark-clear);
-  box-shadow: var(--shadow-drop-menu);
-  transform: translateX(-100%);
-  transition:
-    transform 250ms ease,
-    display 250ms allow-discrete,
-    overlay 250ms allow-discrete;
-}
-
-.menu[open] {
-  transform: translateX(0);
-}
-
-.menu::backdrop {
-  background-color: rgb(32 32 32 / 0%);
-  transition:
-    background-color 250ms ease,
-    display 250ms allow-discrete,
-    overlay 250ms allow-discrete;
-}
-
-.menu[open]::backdrop {
-  background-color: rgb(32 32 32 / 50%);
-}
-
-@starting-style {
-  .menu[open] {
-    transform: translateX(-100%);
-  }
-
-  .menu[open]::backdrop {
-    background-color: rgb(32 32 32 / 0%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .menu,
-  .menu::backdrop {
-    transition: none;
-  }
+  @include drawer.drawer;
 }
 
 .menu__header {

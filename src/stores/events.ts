@@ -1,35 +1,57 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { EVENT_PAGE_SIZE, fetchUpcomingEvents, type EventPreview } from '../services/mobilizon'
+import { getWhenRange, type WhenRange, type WhenShortcut } from '../utils/when'
 
-// Centralise les événements, la pagination et les états de chargement de l'accueil.
 export const useEventsStore = defineStore('events', () => {
   const events = ref<EventPreview[]>([])
   const status = ref<'idle' | 'loading' | 'success' | 'error'>('idle')
+  const selectedWhen = ref<WhenShortcut>('À venir')
   const loadingMore = ref(false)
   const moreError = ref(false)
   const hasMore = ref(false)
-  // La date reste fixe pendant une pagination ; une nouvelle génération invalide les anciennes réponses.
-  let beginsOn = ''
+  let range: WhenRange | undefined
   let page = 0
   let generation = 0
+  let controller: AbortController | undefined
+
+  // Mobilizon recherche les chevauchements et borne les fins : seule la date de début convient ici.
+  async function matchingPage(period: WhenRange, firstPage: number, signal: AbortSignal) {
+    let currentPage = firstPage
+    const startTime = Date.parse(period.beginsOn)
+    const endTime = period.before === null ? null : Date.parse(period.before)
+    while (true) {
+      const result = await fetchUpcomingEvents(period.beginsOn, currentPage, signal)
+      signal.throwIfAborted()
+      const matching = result.events.filter((event) => {
+        if (!event.beginsOn) return false
+        const start = Date.parse(event.beginsOn)
+        return start >= startTime && (endTime === null || start < endTime)
+      })
+      const pastEnd = endTime !== null && result.events.some((event) =>
+        event.beginsOn !== null && Date.parse(event.beginsOn) >= endTime)
+      const more = !pastEnd && result.events.length > 0 && currentPage * EVENT_PAGE_SIZE < result.total
+      if (matching.length || !more) return { events: matching, page: currentPage, hasMore: more }
+      currentPage++
+    }
+  }
 
   async function loadEvents() {
-    if (status.value === 'loading') return
-
+    controller?.abort()
+    const activeController = new AbortController()
+    controller = activeController
     const request = ++generation
-    beginsOn = new Date().toISOString()
-    page = 0
-    hasMore.value = false
+    const nextRange = getWhenRange(selectedWhen.value)
     loadingMore.value = false
     moreError.value = false
     status.value = 'loading'
     try {
-      const result = await fetchUpcomingEvents(beginsOn, 1)
+      const result = await matchingPage(nextRange, 1, activeController.signal)
       if (request !== generation) return
       events.value = result.events
-      page = 1
-      hasMore.value = result.events.length > 0 && page * EVENT_PAGE_SIZE < result.total
+      range = nextRange
+      page = result.page
+      hasMore.value = result.hasMore
       status.value = 'success'
     } catch (error) {
       if (request !== generation) return
@@ -38,17 +60,20 @@ export const useEventsStore = defineStore('events', () => {
     }
   }
 
+  function selectWhen(shortcut: WhenShortcut) {
+    selectedWhen.value = shortcut
+    void loadEvents()
+  }
+
   async function loadMore() {
-    if (status.value !== 'success' || loadingMore.value || !hasMore.value) return
+    if (status.value !== 'success' || loadingMore.value || !hasMore.value || !range || !controller) return
 
     const request = generation
-    const nextPage = page + 1
     loadingMore.value = true
     moreError.value = false
     try {
-      const result = await fetchUpcomingEvents(beginsOn, nextPage)
+      const result = await matchingPage(range, page + 1, controller.signal)
       if (request !== generation) return
-      // Les résultats peuvent se chevaucher si la liste distante change entre deux pages.
       const knownIds = new Set(events.value.map((event) => event.uuid))
       const newEvents = result.events.filter((event) => {
         if (knownIds.has(event.uuid)) return false
@@ -56,8 +81,8 @@ export const useEventsStore = defineStore('events', () => {
         return true
       })
       events.value = [...events.value, ...newEvents]
-      page = nextPage
-      hasMore.value = result.events.length > 0 && page * EVENT_PAGE_SIZE < result.total
+      page = result.page
+      hasMore.value = result.hasMore
     } catch (error) {
       if (request !== generation) return
       console.error('Impossible de charger la suite des événements Mobilizon.', error)
@@ -67,5 +92,5 @@ export const useEventsStore = defineStore('events', () => {
     }
   }
 
-  return { events, status, loadingMore, moreError, hasMore, loadEvents, loadMore }
+  return { events, status, selectedWhen, loadingMore, moreError, hasMore, loadEvents, selectWhen, loadMore }
 })

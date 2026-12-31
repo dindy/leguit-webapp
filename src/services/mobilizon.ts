@@ -211,11 +211,12 @@ function parseCoordinates(value: string | null | undefined): EventDetails['coord
 }
 
 // Récupère une page chronologique et normalise les champs facultatifs de Mobilizon.
-export async function fetchUpcomingEvents(beginsOn: string, page: number): Promise<EventPage> {
+export async function fetchUpcomingEvents(beginsOn: string, page: number, signal?: AbortSignal): Promise<EventPage> {
   const { data } = await client.query<SearchEventsResult>({
     query: upcomingEventsQuery,
     variables: { beginsOn, page, limit: EVENT_PAGE_SIZE },
     fetchPolicy: 'no-cache',
+    context: { fetchOptions: { signal }, queryDeduplication: false },
   })
 
   if (!data?.searchEvents || !Array.isArray(data.searchEvents.elements)

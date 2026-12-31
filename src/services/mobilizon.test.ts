@@ -71,6 +71,27 @@ describe('fetchUpcomingEvents', () => {
     await expect(fetchUpcomingEvents('2026-12-30T12:00:00Z', 1)).rejects.toThrow('Mobilizon indisponible')
   })
 
+  it('aborts the actual HTTP request without deduplicating the replacement', async () => {
+    let firstSignal: AbortSignal | undefined
+    const fetchMock = vi.fn()
+      .mockImplementationOnce((_url: string, options: RequestInit) => new Promise((_resolve, reject) => {
+        firstSignal = options.signal ?? undefined
+        firstSignal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+      }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        data: { config, searchEvents: { total: 0, elements: [] } },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    const controller = new AbortController()
+    const first = fetchUpcomingEvents('2026-12-30T12:00:00Z', 1, controller.signal).catch((error: unknown) => error)
+    controller.abort()
+    const replacement = fetchUpcomingEvents('2026-12-30T12:00:00Z', 1, new AbortController().signal)
+    expect(firstSignal?.aborted).toBe(true)
+    await expect(first).resolves.toMatchObject({ name: 'AbortError' })
+    await expect(replacement).resolves.toEqual({ events: [], total: 0 })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
   it('rejects events without an identifier', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
       data: { config, searchEvents: { total: 1, elements: [{ uuid: null, title: 'Concert', picture: null }] } },

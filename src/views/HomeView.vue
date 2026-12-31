@@ -48,9 +48,9 @@ onBeforeUnmount(() => intersectionObserver?.disconnect())
     </button>
   </div>
   <p v-else-if="eventsStore.status === 'success' && !eventsStore.events.length" role="status">
-    Aucun événement à venir.
+    Aucun événement pour cette période.
   </p>
-  <EventsList v-else-if="eventsStore.events.length" :events="eventsStore.events" label="Événements à venir" />
+  <EventsList v-else-if="eventsStore.status === 'success'" :events="eventsStore.events" label="Événements" />
   <div
     v-if="eventsStore.status === 'success' && eventsStore.hasMore"
     :class="{ toast: eventsStore.moreError }"

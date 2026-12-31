@@ -33,7 +33,7 @@ async function mountApp(path = '/') {
 describe('navigation', () => {
   it('confirms additions and removals and links to the favorites view', async () => {
     const preview = {
-      uuid: 'first', title: 'Concert', picture: null, beginsOn: null, showStartTime: false,
+      uuid: 'first', title: 'Concert', picture: null, beginsOn: '2099-01-01T00:00:00Z', showStartTime: false,
       timezone: null, organizer: null, category: null, tags: [], address: null,
     }
     vi.mocked(fetchUpcomingEvents).mockResolvedValueOnce({ events: [preview], total: 1 })
@@ -80,7 +80,7 @@ describe('navigation', () => {
 
   it('closes confirmations after five seconds and restarts the delay for a new action', async () => {
     const preview = {
-      uuid: 'first', title: 'Concert', picture: null, beginsOn: null, showStartTime: false,
+      uuid: 'first', title: 'Concert', picture: null, beginsOn: '2099-01-01T00:00:00Z', showStartTime: false,
       timezone: null, organizer: null, category: null, tags: [], address: null,
     }
     vi.mocked(fetchUpcomingEvents).mockResolvedValueOnce({ events: [preview], total: 1 })
@@ -112,7 +112,7 @@ describe('navigation', () => {
   it('does not confirm a failed change or restore a previous confirmation', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const preview = {
-      uuid: 'first', title: 'Concert', picture: null, beginsOn: null, showStartTime: false,
+      uuid: 'first', title: 'Concert', picture: null, beginsOn: '2099-01-01T00:00:00Z', showStartTime: false,
       timezone: null, organizer: null, category: null, tags: [], address: null,
     }
     vi.mocked(fetchUpcomingEvents).mockResolvedValueOnce({ events: [preview], total: 1 })
@@ -197,7 +197,7 @@ describe('navigation', () => {
 
   it('opens the event details from the home card', async () => {
     const preview = {
-      uuid: 'first', title: 'Concert', picture: null, beginsOn: null, showStartTime: false,
+      uuid: 'first', title: 'Concert', picture: null, beginsOn: '2099-01-01T00:00:00Z', showStartTime: false,
       timezone: null, organizer: null, category: null, tags: [], address: null,
     }
     vi.mocked(fetchUpcomingEvents).mockResolvedValueOnce({ events: [preview], total: 1 })
@@ -299,7 +299,7 @@ describe('navigation', () => {
     notFound.wrapper.unmount()
   })
 
-  it('opens the mobile date filter and closes it with focus and scrolling restored', async () => {
+  it('opens the date filter drawer and restores focus and scrolling on close', async () => {
     const { wrapper } = await mountApp()
     const dialog = wrapper.get('#when-dialog').element as HTMLDialogElement
     dialog.showModal = () => {
@@ -307,76 +307,115 @@ describe('navigation', () => {
       wrapper.get<HTMLButtonElement>('button[aria-label="Fermer le filtre Quand ?"]').element.focus()
     }
     dialog.close = () => dialog.removeAttribute('open')
-    const button = wrapper.get('summary[aria-label="Quand ? : À venir"]')
-    const details = wrapper.get('.when-filter details').element as HTMLDetailsElement
-    document.documentElement.style.overflow = 'auto'
+    const button = wrapper.get('button[aria-label="Quand ? : À venir"]')
+    const scrollY = vi.spyOn(window, 'scrollY', 'get').mockReturnValue(240)
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    document.body.style.position = 'relative'
+    document.body.style.top = '12px'
 
     await button.trigger('click')
-    await vi.waitFor(() => expect(dialog.open).toBe(true))
-    expect(details.open).toBe(true)
-    expect(document.documentElement.style.overflow).toBe('hidden')
+    expect(dialog.open).toBe(true)
+    expect(button.attributes('aria-expanded')).toBe('true')
+    expect(document.body.style.position).toBe('fixed')
+    expect(document.body.style.top).toBe('-240px')
     expect(document.activeElement).toBe(wrapper.get('button[aria-label="Fermer le filtre Quand ?"]').element)
     expect(wrapper.get('#when-title').text()).toBe('Quand ?')
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-    await wrapper.vm.$nextTick()
+    scrollY.mockReturnValue(0)
+    await wrapper.get('#when-dialog').trigger('keydown', { key: 'Escape' })
     expect(dialog.open).toBe(false)
-    expect(details.open).toBe(false)
+    expect(button.attributes('aria-expanded')).toBe('false')
     expect(document.activeElement).toBe(button.element)
-    expect(document.documentElement.style.overflow).toBe('auto')
+    expect(document.body.style.position).toBe('relative')
+    expect(document.body.style.top).toBe('12px')
+    expect(scrollTo).toHaveBeenCalledWith(0, 240)
 
     await button.trigger('click')
-    await vi.waitFor(() => expect(dialog.open).toBe(true))
+    expect(dialog.open).toBe(true)
+    await wrapper.get('#when-dialog').trigger('cancel')
+    expect(dialog.open).toBe(false)
+    expect(document.activeElement).toBe(button.element)
+
+    await button.trigger('click')
     await wrapper.get('button[aria-label="Fermer le filtre Quand ?"]').trigger('click')
     expect(dialog.open).toBe(false)
     expect(document.activeElement).toBe(button.element)
-    document.documentElement.style.removeProperty('overflow')
+    document.body.style.removeProperty('position')
+    document.body.style.removeProperty('top')
     wrapper.unmount()
   })
 
-  it('adapts the open date filter to desktop and closes on outside click or navigation', async () => {
+  it('applies date shortcuts immediately on the home view', async () => {
+    const preview = {
+      uuid: 'first', title: 'Concert', picture: null, beginsOn: '2099-01-01T00:00:00Z', showStartTime: false,
+      timezone: null, organizer: null, category: null, tags: [], address: null,
+    }
+    let resolveFilter!: (value: { events: typeof preview[]; total: number }) => void
+    vi.mocked(fetchUpcomingEvents)
+      .mockResolvedValueOnce({ events: [preview], total: 1 })
+      .mockReturnValueOnce(new Promise((resolve) => { resolveFilter = resolve }))
+    const { router, wrapper } = await mountApp()
+    await flushPromises()
+    const dialog = wrapper.get('#when-dialog').element as HTMLDialogElement
+    dialog.showModal = () => dialog.setAttribute('open', '')
+    dialog.close = () => dialog.removeAttribute('open')
+    await wrapper.get('button[aria-label="Quand ? : À venir"]').trigger('click')
+    const shortcuts = wrapper.findAll('.when-filter__shortcuts button')
+    expect(shortcuts.map((button) => button.text())).toEqual(['À venir', 'Aujourd’hui', 'Demain', 'Ce week-end'])
+    expect(shortcuts[0].attributes('aria-pressed')).toBe('true')
+
+    await shortcuts[1].trigger('click')
+    expect(shortcuts[1].attributes('aria-pressed')).toBe('true')
+    expect(wrapper.find('button[aria-label="Quand ? : Aujourd’hui"]').exists()).toBe(true)
+    expect(wrapper.find('article').exists()).toBe(false)
+    expect(wrapper.get('main [role="status"]').text()).toContain('Chargement')
+    resolveFilter({ events: [], total: 0 })
+    await flushPromises()
+    expect(wrapper.find('article').exists()).toBe(false)
+    expect(wrapper.get('main [role="status"]').text()).toContain('Aucun événement')
+    await router.push('/selection')
+    await flushPromises()
+    expect(wrapper.find('.when-filter__shortcuts').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('keeps the drawer open on resize and closes on backdrop click or navigation', async () => {
     const { router, wrapper } = await mountApp()
     const dialog = wrapper.get('#when-dialog').element as HTMLDialogElement
     dialog.showModal = () => dialog.setAttribute('open', '')
     dialog.close = () => dialog.removeAttribute('open')
-    const root = wrapper.get<HTMLElement>('.when-filter').element
-    const button = wrapper.get('summary[aria-label="Quand ? : À venir"]')
-    const details = wrapper.get('.when-filter details').element as HTMLDetailsElement
+    const button = wrapper.get('button[aria-label="Quand ? : À venir"]')
+    vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 320, 500))
 
     await button.trigger('click')
-    await vi.waitFor(() => expect(dialog.open).toBe(true))
-    root.style.setProperty('--when-filter-desktop', '1')
     window.dispatchEvent(new Event('resize'))
-    await wrapper.vm.$nextTick()
+    expect(dialog.open).toBe(true)
+    expect(document.body.style.position).toBe('fixed')
+
+    await wrapper.get('#when-dialog').trigger('click', { clientX: 100, clientY: 100 })
+    expect(dialog.open).toBe(true)
+    await wrapper.get('#when-dialog').trigger('click', { clientX: 400, clientY: 100 })
     expect(dialog.open).toBe(false)
-    expect(wrapper.find('#when-panel').exists()).toBe(true)
-    expect(details.open).toBe(true)
-    expect(document.documentElement.style.overflow).not.toBe('hidden')
+    expect(document.activeElement).toBe(button.element)
+    expect(document.body.style.position).not.toBe('fixed')
 
-    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
-    await wrapper.vm.$nextTick()
-    expect(details.open).toBe(false)
-
+    // Une fermeture native différée ne doit pas annuler une réouverture.
     await button.trigger('click')
-    expect(details.open).toBe(true)
-    await button.trigger('click')
-    expect(details.open).toBe(false)
-    await button.trigger('click')
-    root.style.setProperty('--when-filter-desktop', '0')
-    window.dispatchEvent(new Event('resize'))
+    dialog.dispatchEvent(new Event('close'))
     await wrapper.vm.$nextTick()
     expect(dialog.open).toBe(true)
+    expect(button.attributes('aria-expanded')).toBe('true')
     await router.push('/selection')
     await flushPromises()
-    expect(wrapper.find('summary[aria-label="Quand ? : À venir"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Quand ? : À venir"]').exists()).toBe(true)
     expect(dialog.open).toBe(false)
-    expect(document.documentElement.style.overflow).not.toBe('hidden')
+    expect(document.body.style.position).not.toBe('fixed')
     await button.trigger('click')
-    await vi.waitFor(() => expect(document.documentElement.style.overflow).toBe('hidden'))
+    expect(document.body.style.position).toBe('fixed')
     await router.push('/favoris')
     await flushPromises()
-    expect(wrapper.find('summary[aria-label="Quand ? : À venir"]').exists()).toBe(false)
-    expect(document.documentElement.style.overflow).not.toBe('hidden')
+    expect(wrapper.find('button[aria-label="Quand ? : À venir"]').exists()).toBe(false)
+    expect(document.body.style.position).not.toBe('fixed')
     wrapper.unmount()
   })
 
