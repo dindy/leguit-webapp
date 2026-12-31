@@ -55,7 +55,7 @@
 
 ## Filtres
 
-Applique le filtre « Quand ? » dès la sélection. Applique les filtres « Où ? » et « Quoi ? » à la fermeture de leur écran : ne modifie pas les résultats tant que l'écran n'est pas fermé, sauf pour l'état visuel temporaire demandé par l'utilisateur.
+Applique les filtres « Quand ? » et « Où ? » à chaque modification, en annulant la requête en cours. Applique le filtre « Quoi ? » à la fermeture de son écran : ne modifie pas les résultats tant que l'écran n'est pas fermé, sauf pour l'état visuel temporaire demandé par l'utilisateur.
 
 ### Quand ?
 
@@ -82,7 +82,7 @@ Applique le filtre « Quand ? » dès la sélection. Applique les filtres « Où
 - Autorise les recherches de villes uniquement dans les résultats, même si la saisie décrit un autre type de lieu.
 - Ajoute une ville sélectionnée aux raccourcis personnalisés si elle n'y existe pas déjà.
 - Sur mobile, ouvre une page de recherche dédiée lors de la sélection du champ.
-- Applique le filtre à la fermeture de l'écran.
+- Applique le filtre à chaque modification (au relâchement pour le slider).
 
 ### Quoi ?
 

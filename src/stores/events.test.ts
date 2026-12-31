@@ -30,10 +30,10 @@ it('keeps the pagination date stable and ignores a stale page after a refresh', 
   vi.setSystemTime(new Date('2026-12-30T13:00:00Z'))
   const pending = store.loadMore()
   const previousSignal = vi.mocked(fetchUpcomingEvents).mock.calls[1][2]
-  expect(fetchUpcomingEvents).toHaveBeenNthCalledWith(2, '2026-12-30T12:00:00.000Z', 2, expect.any(AbortSignal))
+  expect(fetchUpcomingEvents).toHaveBeenNthCalledWith(2, '2026-12-30T12:00:00.000Z', 2, expect.any(AbortSignal), undefined)
   await store.loadEvents()
   expect(previousSignal?.aborted).toBe(true)
-  expect(fetchUpcomingEvents).toHaveBeenNthCalledWith(3, '2026-12-30T13:00:00.000Z', 1, expect.any(AbortSignal))
+  expect(fetchUpcomingEvents).toHaveBeenNthCalledWith(3, '2026-12-30T13:00:00.000Z', 1, expect.any(AbortSignal), undefined)
 
   resolveNext({ events: [{ ...noDetails, uuid: 'stale', title: 'Ancien', picture: null }], total: 25 })
   await pending
@@ -90,7 +90,7 @@ it('filters by start date across raw API pages and stops at the end of the perio
   store.selectedWhen = 'Aujourd’hui'
   await store.loadEvents()
   expect(store.events.map((item) => item.uuid)).toEqual(['midnight', 'last'])
-  expect(fetchUpcomingEvents).toHaveBeenNthCalledWith(2, new Date(2026, 11, 30).toISOString(), 2, expect.any(AbortSignal))
+  expect(fetchUpcomingEvents).toHaveBeenNthCalledWith(2, new Date(2026, 11, 30).toISOString(), 2, expect.any(AbortSignal), undefined)
   expect(store.hasMore).toBe(true)
   await store.loadMore()
   expect(store.events.map((item) => item.uuid)).toEqual(['midnight', 'last'])

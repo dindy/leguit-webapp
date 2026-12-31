@@ -1,0 +1,222 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { useEventsStore } from '../stores/events'
+import { encodeGeohash, MAX_RADIUS, MIN_RADIUS, RADIUS_STEP } from '../utils/where'
+import AppIcon from './AppIcon.vue'
+import FilterDrawer from './FilterDrawer.vue'
+
+const eventsStore = useEventsStore()
+const label = computed(() => eventsStore.selectedWhere.location ? 'À proximité' : 'Partout')
+
+// L'état du formulaire peut devancer le filtre appliqué : curseur en mouvement ou localisation en cours.
+const nearby = ref(false)
+const radius = ref(eventsStore.selectedWhere.radius)
+const location = ref<string | null>(null)
+const locating = ref(false)
+const error = ref('')
+const isOpen = ref(false)
+let request = 0
+
+function apply() {
+  eventsStore.selectWhere({ location: nearby.value ? location.value : null, radius: radius.value })
+}
+
+function open() {
+  isOpen.value = true
+  error.value = ''
+  // Une localisation encore en cours conserve son affichage.
+  if (locating.value) return
+  location.value = eventsStore.selectedWhere.location
+  nearby.value = location.value !== null
+  radius.value = eventsStore.selectedWhere.radius
+}
+
+function selectEverywhere() {
+  request++
+  locating.value = false
+  error.value = ''
+  nearby.value = false
+  location.value = null
+  apply()
+}
+
+function finishLocating(current: number, result: string | null, message = '') {
+  if (current !== request) return
+  locating.value = false
+  location.value = result
+  nearby.value = result !== null
+  error.value = message
+  apply()
+}
+
+function selectNearby() {
+  const current = ++request
+  nearby.value = true
+  error.value = ''
+  locating.value = true
+  if (!navigator.geolocation) {
+    finishLocating(current, null, 'La géolocalisation n’est pas disponible sur ce navigateur.')
+    return
+  }
+  navigator.geolocation.getCurrentPosition(
+    ({ coords }) => finishLocating(current, encodeGeohash(coords.latitude, coords.longitude)),
+    (failure) => {
+      console.warn('Géolocalisation impossible :', failure.message)
+      finishLocating(current, null, failure.code === 1
+        ? 'Accès à votre position refusé. Autorisez la géolocalisation pour utiliser « À proximité ».'
+        : 'Impossible de vous localiser. Réessayez.')
+    },
+    { timeout: 10_000, maximumAge: 300_000 },
+  )
+}
+
+onBeforeUnmount(() => { request++ })
+</script>
+
+<template>
+  <div class="where-filter">
+    <FilterDrawer id="where" title="Où ?" icon="marker" :label="label" @open="open" @close="isOpen = false">
+      <div class="filter__shortcuts" role="group" aria-label="Raccourcis de lieu">
+        <button
+          class="button button--shortcut where-filter__shortcut"
+          :class="{ 'button--selected': !nearby }"
+          :aria-pressed="!nearby"
+          type="button"
+          @click="selectEverywhere"
+        >
+          Partout
+        </button>
+        <button
+          class="button button--shortcut where-filter__shortcut"
+          :class="{ 'button--selected': nearby }"
+          :aria-pressed="nearby"
+          type="button"
+          @click="selectNearby"
+        >
+          <AppIcon :name="locating ? 'spinner' : 'marker'" :class="{ 'loading__spinner': locating }" />À proximité
+        </button>
+      </div>
+      <!-- Annonce sans occuper de place, pour ne pas décaler le curseur. -->
+      <p class="visually-hidden" role="status">{{ locating ? 'Localisation en cours…' : '' }}</p>
+      <div class="where-filter__radius">
+        <label for="where-radius">
+          {{ nearby ? `Dans un rayon de ${radius} km` : 'Dans un rayon illimité' }}
+        </label>
+        <input
+          id="where-radius"
+          type="range"
+          :min="MIN_RADIUS"
+          :max="MAX_RADIUS"
+          :step="RADIUS_STEP"
+          :value="nearby ? radius : MAX_RADIUS"
+          :aria-valuetext="nearby ? `${radius} km` : 'Illimité'"
+          :disabled="!nearby"
+          @input="radius = Number(($event.target as HTMLInputElement).value)"
+          @change="apply"
+        >
+      </div>
+      <div v-if="error && isOpen" class="toast" role="alert">
+        <p>{{ error }}</p>
+        <button class="button button--shortcut" type="button" @click="error = ''">Fermer</button>
+      </div>
+    </FilterDrawer>
+    <!-- Hors du dialogue quand l'échec survient après sa fermeture. -->
+    <div v-if="error && !isOpen" class="toast" role="alert">
+      <p>{{ error }}</p>
+      <button class="button button--shortcut" type="button" @click="error = ''">Fermer</button>
+    </div>
+  </div>
+</template>
+
+<style scoped lang="scss">
+@use '../styles/variables' as *;
+@use '../styles/typography' as text;
+
+$thumb-size: 1.1875rem;
+
+.where-filter :deep(.filter__dialog .filter__shortcuts) {
+  gap: $space-2;
+}
+
+.where-filter__shortcut {
+  min-height: $button-round-size;
+  gap: $space-1;
+}
+
+.where-filter__radius {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  margin-top: $space-8;
+}
+
+.where-filter__radius label {
+  @include text.style(control-label);
+}
+
+.where-filter__radius input {
+  width: 100%;
+  height: $space-8;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.where-filter__radius input:disabled {
+  cursor: default;
+}
+
+.where-filter__radius input:focus-visible {
+  outline: 2px solid var(--color-dark);
+  outline-offset: 4px;
+}
+
+// Les pseudo-éléments des deux moteurs doivent rester dans des règles séparées.
+.where-filter__radius input::-webkit-slider-runnable-track {
+  height: 3px;
+  background: var(--color-dark);
+}
+
+.where-filter__radius input::-moz-range-track {
+  height: 3px;
+  background: var(--color-dark);
+}
+
+.where-filter__radius input::-webkit-slider-thumb {
+  width: $thumb-size;
+  height: $thumb-size;
+  margin-top: calc((3px - #{$thumb-size}) / 2);
+  appearance: none;
+  border: 3px solid var(--color-dark);
+  border-radius: 50%;
+  background: var(--color-surface-clear);
+  box-shadow: var(--shadow-drop);
+}
+
+.where-filter__radius input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: $thumb-size;
+  height: $thumb-size;
+  border: 3px solid var(--color-dark);
+  border-radius: 50%;
+  background: var(--color-surface-clear);
+  box-shadow: var(--shadow-drop);
+}
+
+.where-filter__radius input:disabled::-webkit-slider-runnable-track {
+  background: var(--color-text-clear);
+}
+
+.where-filter__radius input:disabled::-moz-range-track {
+  background: var(--color-text-clear);
+}
+
+.where-filter__radius input:disabled::-webkit-slider-thumb {
+  border-color: var(--color-text-clear);
+}
+
+.where-filter__radius input:disabled::-moz-range-thumb {
+  border-color: var(--color-text-clear);
+}
+</style>

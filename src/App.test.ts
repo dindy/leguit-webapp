@@ -345,6 +345,58 @@ describe('navigation', () => {
     wrapper.unmount()
   })
 
+  it('applies each location filter change immediately', async () => {
+    const getCurrentPosition = vi.fn<Geolocation['getCurrentPosition']>()
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition } })
+    vi.mocked(fetchUpcomingEvents).mockClear()
+    const { wrapper } = await mountApp()
+    await flushPromises()
+    const dialog = wrapper.get('#where-dialog').element as HTMLDialogElement
+    dialog.showModal = () => dialog.setAttribute('open', '')
+    dialog.close = () => dialog.removeAttribute('open')
+    const position = { coords: { latitude: 57.64911, longitude: 10.40744 } } as GeolocationPosition
+
+    await wrapper.get('button[aria-label="Où ? : Partout"]').trigger('click')
+    const slider = wrapper.get<HTMLInputElement>('#where-radius')
+    expect(slider.element.disabled).toBe(true)
+    expect(slider.element.value).toBe('100')
+    const [everywhere, nearby] = wrapper.findAll('#where-dialog .filter__shortcuts button')
+    await nearby.trigger('click')
+    getCurrentPosition.mock.calls[0][0](position)
+    expect(fetchUpcomingEvents).toHaveBeenLastCalledWith(
+      expect.any(String), 1, expect.any(AbortSignal), { location: 'u4pruy', radius: 50 })
+    const superseded = vi.mocked(fetchUpcomingEvents).mock.lastCall![2]
+
+    // Le glissement ne recharge rien avant le relâchement.
+    slider.element.value = '20'
+    await slider.trigger('input')
+    expect(fetchUpcomingEvents).toHaveBeenCalledTimes(2)
+    await slider.trigger('change')
+    expect(superseded?.aborted).toBe(true)
+    expect(fetchUpcomingEvents).toHaveBeenLastCalledWith(
+      expect.any(String), 1, expect.any(AbortSignal), { location: 'u4pruy', radius: 20 })
+
+    await everywhere.trigger('click')
+    expect(fetchUpcomingEvents).toHaveBeenCalledTimes(4)
+
+    // Une position obtenue après la fermeture est appliquée à son arrivée.
+    await nearby.trigger('click')
+    await wrapper.get('button[aria-label="Fermer le filtre Où ?"]').trigger('click')
+    getCurrentPosition.mock.calls[1][0](position)
+    expect(fetchUpcomingEvents).toHaveBeenCalledTimes(5)
+    await flushPromises()
+
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await wrapper.get('button[aria-label="Où ? : À proximité"]').trigger('click')
+    await nearby.trigger('click')
+    getCurrentPosition.mock.calls[2][1]!({ code: 1, message: 'denied' } as GeolocationPositionError)
+    await flushPromises()
+    expect(wrapper.get('#where-dialog [role="alert"]').text()).toContain('Accès à votre position refusé')
+    expect(everywhere.attributes('aria-pressed')).toBe('true')
+    Reflect.deleteProperty(navigator, 'geolocation')
+    wrapper.unmount()
+  })
+
   it('applies date shortcuts immediately on the home view', async () => {
     const preview = {
       uuid: 'first', title: 'Concert', picture: null, beginsOn: '2099-01-01T00:00:00Z', showStartTime: false,

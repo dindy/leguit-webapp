@@ -75,6 +75,67 @@
   overflow-wrap: anywhere;
 }
 
+// Base commune aux déclencheurs de filtre et aux raccourcis personnalisés.
+.button--select {
+  @include text.style(control-label);
+
+  min-height: $button-round-size;
+  gap: 0.625rem;
+  padding: $space-2;
+  border-radius: 1rem;
+  color: var(--color-dark);
+}
+
+.button__label {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+}
+
+.button__control {
+  display: inline-flex;
+  align-items: center;
+  padding-left: $space-2;
+}
+
+.button__circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: $space-6;
+  height: $space-6;
+  border-radius: 50%;
+  background: var(--color-clear);
+  transition: background-color 200ms ease;
+}
+
+// L'icône reste foncée sur son rond clair, y compris au survol ou à la sélection.
+.button.button--select .button__circle .app-icon path {
+  stroke: var(--color-dark);
+}
+
+// Seules les actions cliquables, et non le caret des déclencheurs, ont leur propre survol.
+@media (hover: hover) {
+  .button.button--select button.button__control:hover .button__circle {
+    background: var(--color-dark);
+  }
+
+  .button.button--select button.button__control:hover .button__circle .app-icon path {
+    stroke: var(--color-surface-clear);
+  }
+
+  // Le survol de l'action ne fonce pas le bouton entier, pour que son rond reste visible.
+  .button.button--select:not(.button--selected):has(button.button__control:hover) {
+    color: var(--color-dark);
+    background-color: var(--color-surface-clear);
+    box-shadow: var(--shadow-drop);
+
+    .button__label .app-icon path {
+      stroke: var(--color-dark);
+    }
+  }
+}
+
 // Les appareils tactiles ne conservent pas de style de survol après un appui.
 @media (hover: hover) {
   .button:where(:not(.favorite-button)):hover {
@@ -103,6 +164,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .button,
+  .button__circle,
   .button .app-icon path {
     transition: none;
   }

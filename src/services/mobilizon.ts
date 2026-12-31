@@ -1,5 +1,6 @@
 import { ApolloClient, HttpLink, InMemoryCache, gql } from '@apollo/client/core'
 import { CombinedGraphQLErrors } from '@apollo/client/errors'
+import type { WhereArea } from '../utils/where'
 
 // Données minimales nécessaires à l'aperçu et à la pagination des événements.
 export interface EventPreview {
@@ -92,11 +93,18 @@ const client = new ApolloClient({
 })
 
 const upcomingEventsQuery = gql`
-  query UpcomingEvents($beginsOn: DateTime!, $page: Int!, $limit: Int!) {
+  query UpcomingEvents($beginsOn: DateTime!, $page: Int!, $limit: Int!, $location: String, $radius: Float) {
     config {
       eventCategories { id label }
     }
-    searchEvents(beginsOn: $beginsOn, sortBy: START_TIME_ASC, limit: $limit, page: $page) {
+    searchEvents(
+      beginsOn: $beginsOn
+      location: $location
+      radius: $radius
+      sortBy: START_TIME_ASC
+      limit: $limit
+      page: $page
+    ) {
       total
       elements {
         uuid
@@ -211,10 +219,15 @@ function parseCoordinates(value: string | null | undefined): EventDetails['coord
 }
 
 // Récupère une page chronologique et normalise les champs facultatifs de Mobilizon.
-export async function fetchUpcomingEvents(beginsOn: string, page: number, signal?: AbortSignal): Promise<EventPage> {
+export async function fetchUpcomingEvents(
+  beginsOn: string,
+  page: number,
+  signal?: AbortSignal,
+  area?: WhereArea,
+): Promise<EventPage> {
   const { data } = await client.query<SearchEventsResult>({
     query: upcomingEventsQuery,
-    variables: { beginsOn, page, limit: EVENT_PAGE_SIZE },
+    variables: { beginsOn, page, limit: EVENT_PAGE_SIZE, ...area },
     fetchPolicy: 'no-cache',
     context: { fetchOptions: { signal }, queryDeduplication: false },
   })

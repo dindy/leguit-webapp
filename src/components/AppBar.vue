@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 import Logo from './Logo.vue'
 import WhenFilter from './WhenFilter.vue'
+import WhereFilter from './WhereFilter.vue'
 
 const route = useRoute()
 const menuOpen = ref(false)
@@ -105,6 +106,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
     :class="{ 'app-controls--filter': route.name === 'home' || route.name === 'recommendations' }"
   >
     <WhenFilter v-if="route.name === 'home' || route.name === 'recommendations'" />
+    <WhereFilter v-if="route.name === 'home'" />
     <nav class="desktop-shortcuts" aria-label="Accès rapide">
       <!-- Un raccourci actif permet de revenir à l'accueil tout en restant visuellement sélectionné. -->
       <RouterLink
@@ -217,6 +219,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
 }
 
 .app-controls--filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: $space-4;
   padding: $space-4 $space-4 0;
 }
 

@@ -2,26 +2,29 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { EVENT_PAGE_SIZE, fetchUpcomingEvents, type EventPreview } from '../services/mobilizon'
 import { getWhenRange, type WhenRange, type WhenSelection } from '../utils/when'
+import { DEFAULT_RADIUS, type WhereArea, type WhereSelection } from '../utils/where'
 
 export const useEventsStore = defineStore('events', () => {
   const events = ref<EventPreview[]>([])
   const status = ref<'idle' | 'loading' | 'success' | 'error'>('idle')
   const selectedWhen = ref<WhenSelection>('À venir')
+  const selectedWhere = ref<WhereSelection>({ location: null, radius: DEFAULT_RADIUS })
   const loadingMore = ref(false)
   const moreError = ref(false)
   const hasMore = ref(false)
   let range: WhenRange | undefined
+  let area: WhereArea | undefined
   let page = 0
   let generation = 0
   let controller: AbortController | undefined
 
   // Mobilizon recherche les chevauchements et borne les fins : seule la date de début convient ici.
-  async function matchingPage(period: WhenRange, firstPage: number, signal: AbortSignal) {
+  async function matchingPage(period: WhenRange, where: WhereArea | undefined, firstPage: number, signal: AbortSignal) {
     let currentPage = firstPage
     const startTime = Date.parse(period.beginsOn)
     const endTime = period.before === null ? null : Date.parse(period.before)
     while (true) {
-      const result = await fetchUpcomingEvents(period.beginsOn, currentPage, signal)
+      const result = await fetchUpcomingEvents(period.beginsOn, currentPage, signal, where)
       signal.throwIfAborted()
       const matching = result.events.filter((event) => {
         if (!event.beginsOn) return false
@@ -42,14 +45,17 @@ export const useEventsStore = defineStore('events', () => {
     controller = activeController
     const request = ++generation
     const nextRange = getWhenRange(selectedWhen.value)
+    const { location, radius } = selectedWhere.value
+    const nextArea = location ? { location, radius } : undefined
     loadingMore.value = false
     moreError.value = false
     status.value = 'loading'
     try {
-      const result = await matchingPage(nextRange, 1, activeController.signal)
+      const result = await matchingPage(nextRange, nextArea, 1, activeController.signal)
       if (request !== generation) return
       events.value = result.events
       range = nextRange
+      area = nextArea
       page = result.page
       hasMore.value = result.hasMore
       status.value = 'success'
@@ -65,6 +71,14 @@ export const useEventsStore = defineStore('events', () => {
     void loadEvents()
   }
 
+  function selectWhere(selection: WhereSelection) {
+    const previous = selectedWhere.value
+    selectedWhere.value = selection
+    // Le rayon est sans effet sur « Partout » : inutile de recharger.
+    if (selection.location !== previous.location
+      || (selection.location && selection.radius !== previous.radius)) void loadEvents()
+  }
+
   async function loadMore() {
     if (status.value !== 'success' || loadingMore.value || !hasMore.value || !range || !controller) return
 
@@ -72,7 +86,7 @@ export const useEventsStore = defineStore('events', () => {
     loadingMore.value = true
     moreError.value = false
     try {
-      const result = await matchingPage(range, page + 1, controller.signal)
+      const result = await matchingPage(range, area, page + 1, controller.signal)
       if (request !== generation) return
       const knownIds = new Set(events.value.map((event) => event.uuid))
       const newEvents = result.events.filter((event) => {
@@ -92,5 +106,8 @@ export const useEventsStore = defineStore('events', () => {
     }
   }
 
-  return { events, status, selectedWhen, loadingMore, moreError, hasMore, loadEvents, selectWhen, loadMore }
+  return {
+    events, status, selectedWhen, selectedWhere, loadingMore, moreError, hasMore,
+    loadEvents, selectWhen, selectWhere, loadMore,
+  }
 })
