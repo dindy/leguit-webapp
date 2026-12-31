@@ -57,11 +57,14 @@ export function matchShortcut(selection: WhenSelection, now = new Date()): WhenS
 }
 
 const shortDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
+const singleDate = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })
+
+export function getDaysLabel({ from, to }: WhenDays): string {
+  if (to && to !== from) return `${shortDate.format(fromDayKey(from))} – ${shortDate.format(fromDayKey(to))}`
+  const label = singleDate.format(fromDayKey(from))
+  return label.charAt(0).toLocaleUpperCase('fr-FR') + label.slice(1)
+}
 
 export function getWhenLabel(selection: WhenSelection, now = new Date()): string {
-  const shortcut = matchShortcut(selection, now)
-  if (shortcut) return shortcut
-  const { from, to } = selection as WhenDays
-  const start = shortDate.format(fromDayKey(from))
-  return to && to !== from ? `${start} – ${shortDate.format(fromDayKey(to))}` : start
+  return matchShortcut(selection, now) ?? getDaysLabel(selection as WhenDays)
 }

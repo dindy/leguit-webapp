@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useEventsStore } from '../stores/events'
+import { useWhenShortcutsStore } from '../stores/whenShortcuts'
 import { getWhenRange, toDayKey } from '../utils/when'
 
 // La date est renouvelée à chaque ouverture du formulaire.
 const props = defineProps<{ today: Date }>()
 const eventsStore = useEventsStore()
+const shortcutsStore = useWhenShortcutsStore()
 // Début en attente d'une date de fin ; oublié à la réouverture du formulaire.
 const rangeStart = ref<string | null>(null)
 
@@ -65,12 +67,17 @@ function selectDay(key: string) {
   if (key === start) return
   const endsRange = start !== null && key > start
   rangeStart.value = endsRange ? null : key
-  eventsStore.selectWhen(endsRange ? { from: start, to: key } : { from: key, to: null })
+  const days = endsRange ? { from: start, to: key } : { from: key, to: null }
+  shortcutsStore.record(days, props.today)
+  eventsStore.selectWhen(days)
 }
 
 watch(() => props.today, () => { rangeStart.value = null })
 watch(() => eventsStore.selectedWhen, (selection) => {
-  if (typeof selection === 'string') rangeStart.value = null
+  // Un raccourci choisi entre les deux clics abandonne la période en cours.
+  if (typeof selection === 'string' || selection.from !== rangeStart.value || selection.to !== null) {
+    rangeStart.value = null
+  }
 })
 </script>
 

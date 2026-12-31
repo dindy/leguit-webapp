@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useEventsStore } from '../stores/events'
-import { getWhenLabel, matchShortcut, whenShortcuts } from '../utils/when'
+import { getDaysKey, useWhenShortcutsStore } from '../stores/whenShortcuts'
+import { getDaysLabel, getWhenLabel, matchShortcut, toDayKey, whenShortcuts, type WhenDays } from '../utils/when'
 import AppIcon from './AppIcon.vue'
 import WhenCalendar from './WhenCalendar.vue'
 
@@ -10,7 +11,26 @@ const route = useRoute()
 const eventsStore = useEventsStore()
 const today = ref(new Date())
 const label = computed(() => route.name === 'home' ? getWhenLabel(eventsStore.selectedWhen, today.value) : 'À venir')
-const activeShortcut = computed(() => matchShortcut(eventsStore.selectedWhen, today.value))
+const shortcutsStore = useWhenShortcutsStore()
+// Un seul raccourci est mis en évidence, le personnalisé s'il correspond exactement aux dates.
+const activeCustom = computed(() => {
+  const selection = eventsStore.selectedWhen
+  if (typeof selection === 'string') return null
+  const key = getDaysKey(selection)
+  return shortcutsStore.shortcuts.some((shortcut) => getDaysKey(shortcut) === key) ? key : null
+})
+const activeShortcut = computed(() => activeCustom.value ? null : matchShortcut(eventsStore.selectedWhen, today.value))
+const shortcutGroup = ref<HTMLElement | null>(null)
+
+async function removeShortcut(shortcut: WhenDays, index: number) {
+  const wasActive = activeCustom.value === getDaysKey(shortcut)
+  shortcutsStore.remove(shortcut)
+  if (wasActive) eventsStore.selectWhen('À venir')
+  await nextTick()
+  // Le bouton supprimé avait le focus : on le déplace sur le raccourci voisin.
+  const buttons = shortcutGroup.value?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')
+  buttons?.[Math.min(whenShortcuts.length + index, buttons.length - 1)]?.focus()
+}
 const trigger = ref<HTMLButtonElement | null>(null)
 const dialog = ref<HTMLDialogElement | null>(null)
 const isOpen = ref(false)
@@ -56,6 +76,11 @@ function closeFilter(restoreFocus = true) {
 function openFilter() {
   if (dialog.value && !dialog.value.open) {
     today.value = new Date()
+    shortcutsStore.startSession(today.value)
+    const selection = eventsStore.selectedWhen
+    if (typeof selection !== 'string' && (selection.to ?? selection.from) < toDayKey(today.value)) {
+      eventsStore.selectWhen('À venir')
+    }
     dialog.value.showModal()
     lockScroll()
     isOpen.value = true
@@ -119,7 +144,7 @@ onBeforeUnmount(() => closeFilter(false))
         </button>
         <h2 id="when-title">Quand ?</h2>
       </header>
-      <div v-if="route.name === 'home'" class="when-filter__shortcuts" role="group" aria-label="Raccourcis de date">
+      <div v-if="route.name === 'home'" ref="shortcutGroup" class="when-filter__shortcuts" role="group" aria-label="Raccourcis de date">
         <button
           v-for="shortcut in whenShortcuts"
           :key="shortcut"
@@ -131,6 +156,29 @@ onBeforeUnmount(() => closeFilter(false))
         >
           {{ shortcut }}
         </button>
+        <span
+          v-for="(shortcut, index) in shortcutsStore.shortcuts"
+          :key="getDaysKey(shortcut)"
+          class="button button--shortcut when-filter__custom"
+          :class="{ 'button--selected': activeCustom === getDaysKey(shortcut) }"
+        >
+          <button
+            class="when-filter__custom-select"
+            type="button"
+            :aria-pressed="activeCustom === getDaysKey(shortcut)"
+            @click="eventsStore.selectWhen(shortcut)"
+          >
+            {{ getDaysLabel(shortcut) }}
+          </button>
+          <button
+            class="when-filter__custom-remove"
+            type="button"
+            :aria-label="`Supprimer le raccourci ${getDaysLabel(shortcut)}`"
+            @click="removeShortcut(shortcut, index)"
+          >
+            <AppIcon name="cross" />
+          </button>
+        </span>
       </div>
       <WhenCalendar v-if="route.name === 'home'" class="when-filter__calendar" :today="today" />
     </dialog>
@@ -218,6 +266,39 @@ onBeforeUnmount(() => closeFilter(false))
   flex-wrap: wrap;
   gap: $space-3;
   margin-top: $space-8;
+}
+
+.when-filter__custom {
+  align-items: stretch;
+  padding: 0;
+}
+
+.when-filter__custom button {
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.when-filter__custom button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.when-filter__custom-select {
+  padding: $space-3 0.3125rem $space-3 $space-3;
+}
+
+.when-filter__custom-remove {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 $space-3 0 0.3125rem;
+}
+
+.when-filter__custom-remove .app-icon {
+  padding: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

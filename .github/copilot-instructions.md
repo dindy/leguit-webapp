@@ -55,7 +55,7 @@
 
 ## Filtres
 
-Applique chaque filtre à la fermeture de son écran. Ne modifie pas les résultats tant que l'écran n'est pas fermé, sauf pour l'état visuel temporaire demandé par l'utilisateur.
+Applique le filtre « Quand ? » dès la sélection. Applique les filtres « Où ? » et « Quoi ? » à la fermeture de leur écran : ne modifie pas les résultats tant que l'écran n'est pas fermé, sauf pour l'état visuel temporaire demandé par l'utilisateur.
 
 ### Quand ?
 
