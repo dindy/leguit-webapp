@@ -1,24 +1,36 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { useEventsStore } from '../stores/events'
-import { encodeGeohash, MAX_RADIUS, MIN_RADIUS, RADIUS_STEP } from '../utils/where'
+import { useWhereShortcutsStore } from '../stores/whereShortcuts'
+import { encodeGeohash, MAX_RADIUS, MIN_RADIUS, RADIUS_STEP, type City } from '../utils/where'
 import AppIcon from './AppIcon.vue'
+import CityPicker from './CityPicker.vue'
+import CustomShortcut from './CustomShortcut.vue'
 import FilterDrawer from './FilterDrawer.vue'
 
 const eventsStore = useEventsStore()
-const label = computed(() => eventsStore.selectedWhere.location ? 'À proximité' : 'Partout')
+const shortcutsStore = useWhereShortcutsStore()
+const label = computed(() => {
+  const { location, city } = eventsStore.selectedWhere
+  return city ?? (location ? 'À proximité' : 'Partout')
+})
 
 // L'état du formulaire peut devancer le filtre appliqué : curseur en mouvement ou localisation en cours.
 const nearby = ref(false)
+const city = ref<City | null>(null)
+const everywhere = computed(() => !nearby.value && !city.value)
 const radius = ref(eventsStore.selectedWhere.radius)
 const location = ref<string | null>(null)
+const shortcutGroup = ref<HTMLElement | null>(null)
 const locating = ref(false)
 const error = ref('')
 const isOpen = ref(false)
 let request = 0
 
 function apply() {
-  eventsStore.selectWhere({ location: nearby.value ? location.value : null, radius: radius.value })
+  eventsStore.selectWhere(city.value
+    ? { location: city.value.location, radius: radius.value, city: city.value.name }
+    : { location: nearby.value ? location.value : null, radius: radius.value })
 }
 
 function open() {
@@ -26,18 +38,37 @@ function open() {
   error.value = ''
   // Une localisation encore en cours conserve son affichage.
   if (locating.value) return
-  location.value = eventsStore.selectedWhere.location
+  const selection = eventsStore.selectedWhere
+  city.value = selection.city && selection.location ? { name: selection.city, location: selection.location } : null
+  location.value = city.value ? null : selection.location
   nearby.value = location.value !== null
-  radius.value = eventsStore.selectedWhere.radius
+  radius.value = selection.radius
 }
 
-function selectEverywhere() {
+// Remplace toute sélection, y compris une localisation encore en cours.
+function choose(selection: City | null) {
   request++
   locating.value = false
   error.value = ''
   nearby.value = false
   location.value = null
+  city.value = selection
   apply()
+}
+
+function selectFoundCity(found: City) {
+  shortcutsStore.add(found)
+  choose(found)
+}
+
+async function removeShortcut(shortcut: City, index: number) {
+  const wasActive = city.value?.location === shortcut.location
+  shortcutsStore.remove(shortcut)
+  if (wasActive) choose(null)
+  await nextTick()
+  // Le bouton supprimé avait le focus : on le déplace sur le raccourci voisin.
+  const buttons = shortcutGroup.value?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')
+  buttons?.[Math.min(2 + index, buttons.length - 1)]?.focus()
 }
 
 function finishLocating(current: number, result: string | null, message = '') {
@@ -52,6 +83,7 @@ function finishLocating(current: number, result: string | null, message = '') {
 function selectNearby() {
   const current = ++request
   nearby.value = true
+  city.value = null
   error.value = ''
   locating.value = true
   if (!navigator.geolocation) {
@@ -76,13 +108,13 @@ onBeforeUnmount(() => { request++ })
 <template>
   <div class="where-filter">
     <FilterDrawer id="where" title="Où ?" icon="marker" :label="label" @open="open" @close="isOpen = false">
-      <div class="filter__shortcuts" role="group" aria-label="Raccourcis de lieu">
+      <div ref="shortcutGroup" class="filter__shortcuts" role="group" aria-label="Raccourcis de lieu">
         <button
           class="button button--shortcut where-filter__shortcut"
-          :class="{ 'button--selected': !nearby }"
-          :aria-pressed="!nearby"
+          :class="{ 'button--selected': everywhere }"
+          :aria-pressed="everywhere"
           type="button"
-          @click="selectEverywhere"
+          @click="choose(null)"
         >
           Partout
         </button>
@@ -95,12 +127,21 @@ onBeforeUnmount(() => { request++ })
         >
           <AppIcon :name="locating ? 'spinner' : 'marker'" :class="{ 'loading__spinner': locating }" />À proximité
         </button>
+        <CustomShortcut
+          v-for="(shortcut, index) in shortcutsStore.shortcuts"
+          :key="shortcut.location"
+          icon="marker"
+          :label="shortcut.name"
+          :selected="city?.location === shortcut.location"
+          @select="choose(shortcut)"
+          @remove="removeShortcut(shortcut, index)"
+        />
       </div>
       <!-- Annonce sans occuper de place, pour ne pas décaler le curseur. -->
       <p class="visually-hidden" role="status">{{ locating ? 'Localisation en cours…' : '' }}</p>
       <div class="where-filter__radius">
         <label for="where-radius">
-          {{ nearby ? `Dans un rayon de ${radius} km` : 'Dans un rayon illimité' }}
+          {{ everywhere ? 'Dans un rayon illimité' : `Dans un rayon de ${radius} km` }}
         </label>
         <input
           id="where-radius"
@@ -108,13 +149,14 @@ onBeforeUnmount(() => { request++ })
           :min="MIN_RADIUS"
           :max="MAX_RADIUS"
           :step="RADIUS_STEP"
-          :value="nearby ? radius : MAX_RADIUS"
-          :aria-valuetext="nearby ? `${radius} km` : 'Illimité'"
-          :disabled="!nearby"
+          :value="everywhere ? MAX_RADIUS : radius"
+          :aria-valuetext="everywhere ? 'Illimité' : `${radius} km`"
+          :disabled="everywhere"
           @input="radius = Number(($event.target as HTMLInputElement).value)"
           @change="apply"
         >
       </div>
+      <CityPicker class="where-filter__city" :active="isOpen" @select="selectFoundCity" />
       <div v-if="error && isOpen" class="toast" role="alert">
         <p>{{ error }}</p>
         <button class="button button--shortcut" type="button" @click="error = ''">Fermer</button>
@@ -136,6 +178,10 @@ $thumb-size: 1.1875rem;
 
 .where-filter :deep(.filter__dialog .filter__shortcuts) {
   gap: $space-2;
+}
+
+.where-filter__city {
+  margin-top: $space-6;
 }
 
 .where-filter__shortcut {

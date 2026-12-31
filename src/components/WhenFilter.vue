@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { useEventsStore } from '../stores/events'
 import { getDaysKey, useWhenShortcutsStore } from '../stores/whenShortcuts'
 import { getDaysLabel, getWhenLabel, matchShortcut, toDayKey, whenShortcuts, type WhenDays } from '../utils/when'
-import AppIcon from './AppIcon.vue'
+import CustomShortcut from './CustomShortcut.vue'
 import FilterDrawer from './FilterDrawer.vue'
 import WhenCalendar from './WhenCalendar.vue'
 
@@ -57,30 +57,15 @@ function prepareFilter() {
         >
           {{ shortcut }}
         </button>
-        <span
+        <CustomShortcut
           v-for="(shortcut, index) in shortcutsStore.shortcuts"
           :key="getDaysKey(shortcut)"
-          class="button button--select when-filter__custom"
-          :class="{ 'button--selected': activeCustom === getDaysKey(shortcut) }"
-        >
-          <button
-            class="button__label when-filter__custom-select"
-            type="button"
-            :aria-pressed="activeCustom === getDaysKey(shortcut)"
-            @click="eventsStore.selectWhen(shortcut)"
-          >
-            <AppIcon name="calendar" />
-            <span>{{ getDaysLabel(shortcut) }}</span>
-          </button>
-          <button
-            class="button__control when-filter__custom-remove"
-            type="button"
-            :aria-label="`Supprimer le raccourci ${getDaysLabel(shortcut)}`"
-            @click="removeShortcut(shortcut, index)"
-          >
-            <span class="button__circle"><AppIcon name="cross" /></span>
-          </button>
-        </span>
+          icon="calendar"
+          :label="getDaysLabel(shortcut)"
+          :selected="activeCustom === getDaysKey(shortcut)"
+          @select="eventsStore.selectWhen(shortcut)"
+          @remove="removeShortcut(shortcut, index)"
+        />
       </div>
       <WhenCalendar v-if="route.name === 'home'" class="when-filter__calendar" :today="today" />
     </FilterDrawer>
@@ -92,40 +77,5 @@ function prepareFilter() {
 
 .when-filter__calendar {
   margin-top: $space-8;
-}
-
-// Les marges internes sont portées par les deux boutons pour agrandir leur zone d'appui.
-.when-filter__custom {
-  align-items: stretch;
-  gap: 0;
-  padding: 0;
-}
-
-.when-filter__custom button {
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-}
-
-.when-filter__custom button:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: -4px;
-}
-
-.when-filter__custom-select {
-  padding: 0 0 0 $space-2;
-}
-
-.when-filter__custom-remove {
-  padding: 0 $space-2 0 1.125rem;
-}
-
-.when-filter__custom .button__circle .app-icon {
-  width: 0.5rem;
-  height: 0.5rem;
-  padding: 0;
 }
 </style>

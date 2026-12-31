@@ -397,6 +397,36 @@ describe('navigation', () => {
     wrapper.unmount()
   })
 
+  it('searches a city, filters around it and keeps it as a removable shortcut', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ features: [{ geometry: { coordinates: [10.40744, 57.64911] }, properties: { name: 'Bayonne' } }] }),
+    }))
+    vi.mocked(fetchUpcomingEvents).mockClear()
+    const { wrapper } = await mountApp()
+    await flushPromises()
+    const dialog = wrapper.get('#where-dialog').element as HTMLDialogElement
+    dialog.showModal = () => dialog.setAttribute('open', '')
+    dialog.close = () => dialog.removeAttribute('open')
+    await wrapper.get('button[aria-label="Où ? : Partout"]').trigger('click')
+
+    const input = wrapper.get('#where-dialog input[role="combobox"]')
+    await input.setValue('bayo')
+    await vi.waitFor(() => expect(wrapper.find('#where-dialog [role="option"]').exists()).toBe(true))
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(fetchUpcomingEvents).toHaveBeenLastCalledWith(
+      expect.any(String), 1, expect.any(AbortSignal), { location: 'u4pruy', radius: 50 })
+    expect(wrapper.find('button[aria-label="Où ? : Bayonne"]').exists()).toBe(true)
+    expect(JSON.parse(localStorage.getItem('leguit:where-shortcuts')!)).toEqual([{ name: 'Bayonne', location: 'u4pruy' }])
+
+    await wrapper.get('button[aria-label="Supprimer le raccourci Bayonne"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('button[aria-label="Où ? : Partout"]').exists()).toBe(true)
+    expect(localStorage.getItem('leguit:where-shortcuts')).toBe('[]')
+    vi.unstubAllGlobals()
+    wrapper.unmount()
+  })
+
   it('applies date shortcuts immediately on the home view', async () => {
     const preview = {
       uuid: 'first', title: 'Concert', picture: null, beginsOn: '2099-01-01T00:00:00Z', showStartTime: false,

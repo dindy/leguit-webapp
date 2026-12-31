@@ -6,7 +6,7 @@
 - Utilise TypeScript, Vue.js, Pinia pour le state management centralisé, SASS pour les styles et des composants Vue réutilisables.
 - L'application est une PWA hors ligne. Conserve les événements chargés en cache et supprime ceux dont la date de fin (ou la date de début à défaut) est dépassée de plus d'une semaine, ainsi que les données lorsque le cache est plein.
 - Les données publiques sont récupérées depuis l'API GraphQL de l'instance Mobilizon configurée dans l'application. Ne pas supposer d'authentification pour les données publiques.
-- Les services externes principaux sont Mobilizon pour les événements, catégories et organisateurs, OpenStreetMap pour la cartographie, Matomo pour les statistiques, et l'API adresse.data.gouv.fr pour le géocodage des villes.
+- Les services externes principaux sont Mobilizon pour les événements, catégories et organisateurs, OpenStreetMap pour la cartographie, Matomo pour les statistiques, et l'API de géocodage de la Géoplateforme (data.geopf.fr, successeur d'adresse.data.gouv.fr) pour le géocodage des villes.
 
 ## Contraintes techniques
 
@@ -101,7 +101,7 @@ Applique les filtres « Quand ? » et « Où ? » à chaque modification, en ann
 
 - Utilise l'URL de l'instance Mobilizon définie dans la configuration de l'application; ne modifie pas cette URL en dur dans les composants.
 - Utilise les identifiants Mobilizon du groupe Le Guit depuis la configuration.
-- Utilise l'API adresse.data.gouv.fr pour les recherches de villes et les données disponibles pour les résultats.
+- Utilise l'API de géocodage de la Géoplateforme (`https://data.geopf.fr/geocodage`) pour les recherches de villes (limitées aux départements 24, 32, 33, 40, 47 et 64) et les données disponibles pour les résultats.
 - Utilise OpenStreetMap pour les cartes.
 - Conserve les choix utilisateur et les raccourcis selon les règles ci-dessus sans dupliquer les entrées équivalentes.
 - Gère explicitement les données absentes, les erreurs réseau et les états de chargement.

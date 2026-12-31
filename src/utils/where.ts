@@ -3,10 +3,16 @@ export const MAX_RADIUS = 100
 export const RADIUS_STEP = 5
 export const DEFAULT_RADIUS = 50
 
-// Une localisation absente correspond à « Partout ».
+export interface City {
+  name: string
+  location: string
+}
+
+// Une localisation absente correspond à « Partout », une localisation sans ville à « À proximité ».
 export interface WhereSelection {
   location: string | null
   radius: number
+  city?: string
 }
 
 export interface WhereArea {

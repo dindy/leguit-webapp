@@ -1,0 +1,62 @@
+<script setup lang="ts">
+import AppIcon from './AppIcon.vue'
+
+defineProps<{ label: string; icon: 'calendar' | 'marker'; selected: boolean }>()
+defineEmits<{ select: []; remove: [] }>()
+</script>
+
+<template>
+  <span class="button button--select custom-shortcut" :class="{ 'button--selected': selected }">
+    <button class="button__label custom-shortcut__select" type="button" :aria-pressed="selected" @click="$emit('select')">
+      <AppIcon :name="icon" />
+      <span>{{ label }}</span>
+    </button>
+    <button
+      class="button__control custom-shortcut__remove"
+      type="button"
+      :aria-label="`Supprimer le raccourci ${label}`"
+      @click="$emit('remove')"
+    >
+      <span class="button__circle"><AppIcon name="cross" /></span>
+    </button>
+  </span>
+</template>
+
+<style scoped lang="scss">
+@use '../styles/variables' as *;
+
+// Les marges internes sont portées par les deux boutons pour agrandir leur zone d'appui.
+.custom-shortcut {
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+}
+
+.custom-shortcut button {
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.custom-shortcut button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.custom-shortcut__select {
+  padding: 0 0 0 $space-2;
+}
+
+.custom-shortcut__remove {
+  padding: 0 $space-2 0 1.125rem;
+}
+
+.custom-shortcut .button__circle .app-icon {
+  width: 0.5rem;
+  height: 0.5rem;
+  padding: 0;
+}
+</style>

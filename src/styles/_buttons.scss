@@ -116,11 +116,11 @@
 
 // Seules les actions cliquables, et non le caret des déclencheurs, ont leur propre survol.
 @media (hover: hover) {
-  .button.button--select button.button__control:hover .button__circle {
+  button.button__control:hover .button__circle {
     background: var(--color-dark);
   }
 
-  .button.button--select button.button__control:hover .button__circle .app-icon path {
+  button.button__control:hover .button__circle .app-icon path {
     stroke: var(--color-surface-clear);
   }
 
