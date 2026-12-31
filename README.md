@@ -78,6 +78,9 @@ Un bouton Favoris est disponible pour permettre à l'utilisateur d'ajouter ou de
 
 L'écran Mes Favoris présente la liste des événements que l'utilisateur a ajoutés à ses favoris. Les événements sont affichés de manière similaire à l'écran d'accueil, avec un aperçu rapide des informations essentielles. L'utilisateur peut accéder aux détails d'un événement en cliquant dessus.
 
+Les favoris et leurs aperçus sont stockés uniquement dans le navigateur, sans compte ni synchronisation entre appareils. Un favori retiré reste visible jusqu'à la prochaine ouverture de l'écran pour permettre son rétablissement.
+Une notification confirme chaque ajout ou retrait pendant cinq secondes et propose un lien vers les favoris après un ajout, sauf sur l'écran des favoris.
+
 #### Ecran Sélection du Guit
 
 L'écran Sélection du Guit présente les événements du groupe Le Guit culturel de l'instance Mobilizon. L'identifiant du groupe Mobilizon est renseigné via un fichier de configuration de l'application.

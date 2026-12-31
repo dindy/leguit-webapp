@@ -31,12 +31,6 @@
   object-fit: cover;
 }
 
-@mixin favorite-disabled {
-  cursor: not-allowed;
-  background: var(--color-surface-clear);
-  box-shadow: var(--shadow-drop);
-}
-
 @mixin favorite-icon {
   width: 1.5rem;
   height: 1.5rem;

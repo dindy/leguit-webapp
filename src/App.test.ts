@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
 import { routes } from './router'
 import { fetchEventDetails, fetchUpcomingEvents } from './services/mobilizon'
@@ -12,6 +12,12 @@ vi.mock('./services/mobilizon', () => ({
   fetchUpcomingEvents: vi.fn().mockResolvedValue({ events: [], total: 0 }),
   fetchEventDetails: vi.fn(),
 }))
+
+beforeEach(() => localStorage.clear())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
 
 async function mountApp(path = '/') {
   const router = createRouter({ history: createMemoryHistory(), routes })
@@ -25,6 +31,170 @@ async function mountApp(path = '/') {
 }
 
 describe('navigation', () => {
+  it('confirms additions and removals and links to the favorites view', async () => {
+    const preview = {
+      uuid: 'first', title: 'Concert', picture: null, beginsOn: null, showStartTime: false,
+      timezone: null, organizer: null, category: null, tags: [], address: null,
+    }
+    vi.mocked(fetchUpcomingEvents).mockResolvedValueOnce({ events: [preview], total: 1 })
+    const { router, wrapper } = await mountApp()
+    await flushPromises()
+
+    await wrapper.get('.event-card__favorite').trigger('click')
+    expect(wrapper.get('[role="status"].visually-hidden').text()).toBe('Événement ajouté aux favoris.')
+    expect(wrapper.get('.toast').text()).toContain('Événement ajouté aux favoris.')
+    expect(wrapper.get('.toast a').attributes('href')).toBe('/favoris')
+    const close = wrapper.get('.toast button')
+    expect(close.classes()).toContain('button--round')
+    expect(close.attributes('aria-label')).toBe('Fermer la notification')
+    expect(close.find('svg').exists()).toBe(true)
+    expect(close.text()).toBe('')
+
+    await wrapper.get('.event-card__favorite').trigger('click')
+    expect(wrapper.get('[role="status"].visually-hidden').text()).toBe('Événement retiré des favoris.')
+    expect(wrapper.get('.toast').text()).toContain('Événement retiré des favoris.')
+    expect(wrapper.find('.toast a').exists()).toBe(false)
+    const mainFocus = vi.spyOn(wrapper.get('main').element as HTMLElement, 'focus')
+    const closeButton = wrapper.get('.toast button').element as HTMLButtonElement
+    closeButton.focus()
+    await wrapper.get('.toast button').trigger('click')
+    expect(wrapper.find('.toast').exists()).toBe(false)
+    expect(mainFocus).toHaveBeenCalledWith({ preventScroll: true })
+    mainFocus.mockRestore()
+
+    await wrapper.get('.event-card__favorite').trigger('click')
+    await wrapper.get('.toast a').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('favorites')
+    expect(wrapper.find('.toast').exists()).toBe(false)
+    expect(wrapper.findAll('article')).toHaveLength(1)
+    await wrapper.get('.event-card__favorite').trigger('click')
+    await wrapper.get('.event-card__favorite').trigger('click')
+    expect(wrapper.get('.toast').text()).toContain('Événement ajouté aux favoris.')
+    expect(wrapper.find('.toast a').exists()).toBe(false)
+    await router.push('/')
+    await flushPromises()
+    expect(wrapper.get('.toast a').attributes('href')).toBe('/favoris')
+    wrapper.unmount()
+  })
+
+  it('closes confirmations after five seconds and restarts the delay for a new action', async () => {
+    const preview = {
+      uuid: 'first', title: 'Concert', picture: null, beginsOn: null, showStartTime: false,
+      timezone: null, organizer: null, category: null, tags: [], address: null,
+    }
+    vi.mocked(fetchUpcomingEvents).mockResolvedValueOnce({ events: [preview], total: 1 })
+    const { wrapper } = await mountApp()
+    await flushPromises()
+    vi.useFakeTimers()
+
+    await wrapper.get('.event-card__favorite').trigger('click')
+    vi.advanceTimersByTime(4999)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('.toast').text()).toContain('ajouté')
+    await wrapper.get('.event-card__favorite').trigger('click')
+    vi.advanceTimersByTime(4999)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('.toast').text()).toContain('retiré')
+
+    const closeButton = wrapper.get('.toast button').element as HTMLButtonElement
+    closeButton.focus()
+    const mainFocus = vi.spyOn(wrapper.get('main').element as HTMLElement, 'focus')
+    vi.advanceTimersByTime(1)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.toast').exists()).toBe(false)
+    expect(wrapper.get('[role="status"].visually-hidden').text()).toBe('')
+    expect(document.activeElement).toBe(wrapper.get('main').element)
+    expect(mainFocus).toHaveBeenCalledWith({ preventScroll: true })
+    wrapper.unmount()
+  })
+
+  it('does not confirm a failed change or restore a previous confirmation', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const preview = {
+      uuid: 'first', title: 'Concert', picture: null, beginsOn: null, showStartTime: false,
+      timezone: null, organizer: null, category: null, tags: [], address: null,
+    }
+    vi.mocked(fetchUpcomingEvents).mockResolvedValueOnce({ events: [preview], total: 1 })
+    const { wrapper } = await mountApp()
+    await flushPromises()
+    await wrapper.get('.event-card__favorite').trigger('click')
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Quota dépassé') })
+    await wrapper.get('.event-card__favorite').trigger('click')
+
+    expect(wrapper.get('[role="alert"]').text()).toContain('Impossible d’enregistrer')
+    expect(wrapper.get('[role="status"].visually-hidden').text()).toBe('')
+    expect(wrapper.get('.event-card__favorite').attributes('aria-pressed')).toBe('true')
+    vi.useFakeTimers()
+    vi.advanceTimersByTime(5000)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+    await wrapper.get('[role="alert"] button').trigger('click')
+    expect(wrapper.find('.toast').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('reports an unreadable favorites store and retries without overwriting it', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    localStorage.setItem('leguit:favorites', 'invalid')
+    const { wrapper } = await mountApp('/favoris')
+    expect(wrapper.get('[role="alert"]').text()).toContain('Impossible de lire vos favoris')
+    expect(wrapper.get('main [role="status"]').text()).toContain('indisponibles')
+    expect(localStorage.getItem('leguit:favorites')).toBe('invalid')
+
+    localStorage.removeItem('leguit:favorites')
+    await wrapper.get('[role="alert"] button').trigger('click')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.get('main [role="status"]').text()).toContain('Aucun événement')
+    wrapper.unmount()
+  })
+
+  it('keeps favorites across views and reloads, retaining removals until the view is reopened', async () => {
+    const preview = {
+      uuid: 'later', title: 'Concert', picture: null, beginsOn: '2028-02-01T20:00:00Z',
+      showStartTime: true, timezone: 'Europe/Paris', organizer: null, category: null, tags: [], address: null,
+    }
+    const earlier = { ...preview, uuid: 'earlier', title: 'Rencontre', beginsOn: '2028-01-01T20:00:00Z' }
+    vi.mocked(fetchUpcomingEvents).mockResolvedValueOnce({ events: [preview, earlier], total: 2 })
+    vi.mocked(fetchEventDetails).mockResolvedValueOnce({
+      ...earlier, endsOn: null, showEndTime: false, description: null, coordinates: null,
+      eventUrl: null, organizerUrl: null, websiteUrl: null, ticketUrl: null, priceUrls: [],
+    })
+    const { router, wrapper } = await mountApp()
+    await flushPromises()
+    for (const button of wrapper.findAll('.event-card__favorite')) await button.trigger('click')
+    expect(router.currentRoute.value.name).toBe('home')
+    await router.push('/favoris')
+    await flushPromises()
+    expect(wrapper.findAll('article h2').map((heading) => heading.text())).toEqual(['Rencontre', 'Concert'])
+
+    await wrapper.findAll('.event-card__favorite')[0].trigger('click')
+    expect(wrapper.findAll('article')).toHaveLength(2)
+    expect(wrapper.findAll('.event-card__favorite')[0].attributes('aria-pressed')).toBe('false')
+    await wrapper.get('article h2 a').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('event-details'))
+    await flushPromises()
+    expect(wrapper.get('.event-details__favorite').attributes('aria-pressed')).toBe('false')
+    await wrapper.get('.event-details__favorite').trigger('click')
+    expect(wrapper.get('.event-details__favorite').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('.toast').text()).toContain('Événement ajouté aux favoris.')
+
+    await router.push('/favoris')
+    await flushPromises()
+    expect(wrapper.findAll('article')).toHaveLength(2)
+    await wrapper.findAll('.event-card__favorite')[0].trigger('click')
+    await router.push('/')
+    await flushPromises()
+    await router.push('/favoris')
+    await flushPromises()
+    expect(wrapper.findAll('article h2').map((heading) => heading.text())).toEqual(['Concert'])
+    wrapper.unmount()
+
+    const reloaded = await mountApp('/favoris')
+    expect(reloaded.wrapper.findAll('article h2').map((heading) => heading.text())).toEqual(['Concert'])
+    reloaded.wrapper.unmount()
+  })
+
   it('opens the event details from the home card', async () => {
     const preview = {
       uuid: 'first', title: 'Concert', picture: null, beginsOn: null, showStartTime: false,

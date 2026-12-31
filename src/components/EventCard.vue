@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { EventPreview } from '../services/mobilizon'
 import { formatEventPreviewDate } from '../utils/eventDate'
 import AppIcon from './AppIcon.vue'
+import FavoriteButton from './FavoriteButton.vue'
 
 const props = defineProps<{ event: EventPreview }>()
 
@@ -34,15 +35,7 @@ const dateLabel = computed(() => formatEventPreviewDate(props.event))
           />
           <span>{{ event.organizer.name }}</span>
         </div>
-        <button
-          class="button button--round event-card__favorite"
-          type="button"
-          disabled
-          aria-label="Ajout aux favoris indisponible"
-          title="Fonctionnalité à venir"
-        >
-          <AppIcon class="event-card__favorite-icon" name="star" />
-        </button>
+        <FavoriteButton class="event-card__favorite" :event="event" />
       </div>
       <time v-if="dateLabel && event.beginsOn" class="event-card__date" :datetime="event.beginsOn">
         {{ dateLabel }}
@@ -149,18 +142,6 @@ const dateLabel = computed(() => formatEventPreviewDate(props.event))
   margin-left: auto;
 }
 
-.event-card__favorite:disabled {
-  @include parts.favorite-disabled;
-}
-
-.event-card__favorite-icon {
-  @include parts.favorite-icon;
-}
-
-.event-card__favorite:disabled :deep(.app-icon path) {
-  stroke: var(--color-dark);
-}
-
 .event-card__date {
   @include text.style(date-label);
 }
@@ -205,7 +186,8 @@ const dateLabel = computed(() => formatEventPreviewDate(props.event))
   width: 1.625rem;
   height: 0.875rem;
   margin-left: auto;
-  // L'icône partagée pointe à gauche ; la carte utilise la même flèche vers la droite.
+  // La flèche décorative pivote sans intercepter le clic destiné au lien de la carte.
   transform: rotate(180deg);
+  pointer-events: none;
 }
 </style>

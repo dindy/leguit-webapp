@@ -1,10 +1,11 @@
 import { mount } from '@vue/test-utils'
-import { expect, it } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, expect, it } from 'vitest'
 import type { EventPreview } from '../services/mobilizon'
 import AppIcon from './AppIcon.vue'
 import EventCard from './EventCard.vue'
 
-// Vérifie les informations visibles et les contrôles réservés aux futures fonctionnalités.
+// Vérifie les informations visibles et le contrôle des favoris.
 const event: EventPreview = {
   uuid: 'concert',
   title: 'Halloween Circus',
@@ -18,7 +19,12 @@ const event: EventPreview = {
   address: 'Le Tube, Seignosse',
 }
 
-it('renders available event details and keeps future controls unavailable', () => {
+beforeEach(() => {
+  localStorage.clear()
+  setActivePinia(createPinia())
+})
+
+it('renders available event details and the favorite control', () => {
   const wrapper = mount(EventCard, { props: { event } })
 
   expect(wrapper.get('.event-card__cover').attributes('alt')).toBe('Affiche')
@@ -31,9 +37,20 @@ it('renders available event details and keeps future controls unavailable', () =
   expect(wrapper.get('.event-card__category').text()).toBe('Musique')
   expect(wrapper.findAll('.event-card__tag').map((tag) => tag.text())).toEqual(['#halloween', '#concert'])
   expect(wrapper.get('.event-card__address').text()).toBe('Le Tube, Seignosse')
-  expect(wrapper.get('button').attributes('disabled')).toBeDefined()
+  expect(wrapper.get('button').attributes('aria-pressed')).toBe('false')
   expect(wrapper.get('.event-card__more').attributes('aria-hidden')).toBe('true')
   expect(wrapper.findAllComponents(AppIcon).map((icon) => icon.props('name'))).toEqual(['star', 'marker', 'arrowLeft'])
+})
+
+it('toggles a favorite without navigating to the event', async () => {
+  const wrapper = mount(EventCard, { props: { event } })
+  const button = wrapper.get('button')
+  expect(button.attributes('aria-label')).toBe('Ajouter aux favoris')
+  await button.trigger('click')
+  expect(button.attributes('aria-pressed')).toBe('true')
+  expect(button.attributes('aria-label')).toBe('Retirer des favoris')
+  await button.trigger('click')
+  expect(button.attributes('aria-pressed')).toBe('false')
 })
 
 it('centers the organizer name when no avatar is available', async () => {

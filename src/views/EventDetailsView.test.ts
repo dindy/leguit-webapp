@@ -1,4 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchEventDetails, type EventDetails } from '../services/mobilizon'
@@ -29,6 +30,7 @@ const event: EventDetails = {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   vi.mocked(fetchEventDetails).mockReset()
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-06-15T10:00:00Z'))
@@ -48,7 +50,7 @@ async function mountDetails(uuid = 'first') {
   await router.isReady()
   const wrapper = mount(EventDetailsView, {
     global: {
-      plugins: [router],
+      plugins: [createPinia(), router],
       stubs: { EventMap: { template: '<div data-testid="map"></div>' } },
     },
   })
@@ -75,7 +77,7 @@ describe('EventDetailsView', () => {
     expect(wrapper.get('.event-details__description img').attributes('onerror')).toBeUndefined()
     expect(wrapper.get('.event-details__description a').attributes('href')).toBeUndefined()
     expect(wrapper.find('[data-testid="map"]').exists()).toBe(true)
-    expect(wrapper.get('button[disabled]').attributes('aria-label')).toContain('indisponible')
+    expect(wrapper.get('.event-details__favorite').attributes('aria-pressed')).toBe('false')
     const links = wrapper.findAll('a.button').map((link) => [link.text(), link.attributes('href')])
     expect(links).toEqual([
       ['Ouvrir dans Google Maps', 'https://www.google.com/maps/search/?api=1&query=43.69%2C-1.35'],

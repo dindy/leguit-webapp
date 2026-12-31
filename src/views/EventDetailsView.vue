@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import EventMap from '../components/EventMap.vue'
+import FavoriteButton from '../components/FavoriteButton.vue'
 import { fetchEventDetails, type EventDetails } from '../services/mobilizon'
 import { formatEventDetailsDate } from '../utils/eventDate'
 
@@ -85,15 +86,7 @@ const links = computed(() => {
           <img v-if="event.organizer.avatarUrl" class="event-details__avatar" :src="event.organizer.avatarUrl" alt="" />
           <span>{{ event.organizer.name }}</span>
         </div>
-        <button
-          class="button button--round event-details__favorite"
-          type="button"
-          disabled
-          aria-label="Ajout aux favoris indisponible"
-          title="Fonctionnalité à venir"
-        >
-          <AppIcon class="event-details__favorite-icon" name="star" />
-        </button>
+        <FavoriteButton class="event-details__favorite" :event="event" />
       </div>
       <time v-if="dateLabel && event.beginsOn" class="event-details__date" :datetime="event.beginsOn">
         {{ dateLabel }}
@@ -179,18 +172,6 @@ const links = computed(() => {
 
 .event-details__favorite {
   margin-left: auto;
-}
-
-.event-details__favorite:disabled {
-  @include parts.favorite-disabled;
-}
-
-.event-details__favorite-icon {
-  @include parts.favorite-icon;
-}
-
-.event-details__favorite:disabled :deep(.app-icon path) {
-  stroke: var(--color-dark);
 }
 
 .event-details__date {

@@ -25,7 +25,7 @@
   transition: stroke 200ms ease;
 }
 
-.button:hover,
+.button:where(:not(.favorite-button)):hover,
 .button:active,
 .button[aria-current='page'] {
   color: var(--color-surface-clear);
@@ -33,7 +33,7 @@
   box-shadow: var(--shadow-drop-active);
 }
 
-.button:hover .app-icon path,
+.button:where(:not(.favorite-button)):hover .app-icon path,
 .button:active .app-icon path,
 .button[aria-current='page'] .app-icon path {
   stroke: var(--color-surface-clear);
@@ -73,6 +73,19 @@
   color: var(--color-dark);
   text-decoration: none;
   overflow-wrap: anywhere;
+}
+
+// Le survol des favoris reste réservé aux écrans desktop.
+@media (min-width: $breakpoint-desktop) {
+  .button.favorite-button:hover {
+    color: var(--color-surface-clear);
+    background-color: var(--color-dark);
+    box-shadow: var(--shadow-drop-active);
+  }
+
+  .button.favorite-button:hover .app-icon path {
+    stroke: var(--color-surface-clear);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
