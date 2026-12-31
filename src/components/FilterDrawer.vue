@@ -3,7 +3,7 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 
-defineProps<{ id: string; title: string; icon: 'calendar' | 'marker'; label: string }>()
+defineProps<{ id: string; title: string; icon: 'calendar' | 'marker' | 'search'; label: string }>()
 const emit = defineEmits<{ open: []; close: [] }>()
 
 const route = useRoute()

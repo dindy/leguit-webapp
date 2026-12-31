@@ -21,7 +21,7 @@ describe('city search', () => {
 
     expect(new URL(fetch.mock.calls[0][0]).searchParams.get('type')).toBe('municipality')
     expect(new URL(fetch.mock.calls[0][0]).searchParams.get('q')).toBe('saint')
-    expect(new URL(fetch.mock.calls[0][0]).searchParams.get('depcode')).toBe('33,24,47,40,32,64')
+    expect(new URL(fetch.mock.calls[0][0]).searchParams.get('depcode')).toBe('33,24,47,40,32,64,65')
     expect(cities.map(({ name }) => name)).toEqual(['Saint-Aubin (40)', 'Saint-Aubin (39)', 'Saubion'])
     expect(cities[0].location).toBe('u4pruy')
   })

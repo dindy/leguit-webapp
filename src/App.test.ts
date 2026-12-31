@@ -11,6 +11,10 @@ vi.mock('./services/mobilizon', () => ({
   EVENT_PAGE_SIZE: 24,
   fetchUpcomingEvents: vi.fn().mockResolvedValue({ events: [], total: 0 }),
   fetchEventDetails: vi.fn(),
+  fetchCategories: vi.fn().mockResolvedValue([
+    { id: 'MUSIC', name: 'Musique' },
+    { id: 'THEATRE', name: 'Théâtre' },
+  ]),
 }))
 
 beforeEach(() => localStorage.clear())
@@ -342,6 +346,62 @@ describe('navigation', () => {
     expect(document.activeElement).toBe(button.element)
     document.body.style.removeProperty('position')
     document.body.style.removeProperty('top')
+    wrapper.unmount()
+  })
+
+  it('filters events by searched categories and keeps removable shortcuts', async () => {
+    vi.mocked(fetchUpcomingEvents).mockClear()
+    const { wrapper } = await mountApp()
+    await flushPromises()
+    const dialog = wrapper.get('#what-dialog').element as HTMLDialogElement
+    dialog.showModal = () => dialog.setAttribute('open', '')
+    dialog.close = () => dialog.removeAttribute('open')
+    await wrapper.get('button[aria-label="Quoi ? : Tout"]').trigger('click')
+    await flushPromises()
+
+    const options = () => wrapper.findAll('#what-dialog .category-picker__option')
+    const all = () => wrapper.get('#what-dialog .what-filter__shortcut').attributes('aria-pressed')
+    const lastFilters = () => vi.mocked(fetchUpcomingEvents).mock.lastCall?.[3]
+
+    await wrapper.get('#category-search').setValue(' THEA ')
+    expect(options().map((option) => option.text())).toEqual(['Théâtre'])
+    await options()[0].trigger('click')
+    expect(all()).toBe('false')
+    expect(lastFilters()).toEqual({ categoryOneOf: ['THEATRE'] })
+
+    await wrapper.get('#category-search').setValue('')
+    await options()[0].trigger('click')
+    expect(lastFilters()).toEqual({ categoryOneOf: ['THEATRE', 'MUSIC'] })
+    expect(wrapper.find('button[aria-label="Quoi ? : Théâtre, Musique"]').exists()).toBe(true)
+
+    await wrapper.get('button[aria-label="Supprimer le raccourci Théâtre"]').trigger('click')
+    expect(lastFilters()).toEqual({ categoryOneOf: ['MUSIC'] })
+    expect(wrapper.find('button[aria-label="Supprimer le raccourci Théâtre"]').exists()).toBe(false)
+
+    await wrapper.get('#what-dialog .what-filter__shortcut').trigger('click')
+    expect(all()).toBe('true')
+    expect(lastFilters()).toBeUndefined()
+    // Le raccourci reste disponible après la désélection.
+    expect(wrapper.find('button[aria-label="Supprimer le raccourci Musique"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('switches the "Quoi ?" tabs with a click or the keyboard', async () => {
+    const { wrapper } = await mountApp()
+    const tabs = wrapper.findAll<HTMLButtonElement>('#what-dialog [role="tab"]')
+    const state = () => tabs.map((tab) => tab.attributes('aria-selected'))
+    const panel = (index: number) => wrapper.findAll<HTMLElement>('#what-dialog [role="tabpanel"]')[index].element
+    expect(state()).toEqual(['true', 'false', 'false'])
+
+    await tabs[1].trigger('click')
+    expect(state()).toEqual(['false', 'true', 'false'])
+    expect(panel(0).style.display).toBe('none')
+    expect(panel(1).style.display).toBe('')
+
+    await tabs[1].trigger('keydown', { key: 'End' })
+    await tabs[2].trigger('keydown', { key: 'ArrowRight' })
+    expect(state()).toEqual(['true', 'false', 'false'])
+    expect(tabs.map((tab) => tab.attributes('tabindex'))).toEqual(['0', '-1', '-1'])
     wrapper.unmount()
   })
 

@@ -55,7 +55,7 @@
 
 ## Filtres
 
-Applique les filtres « Quand ? » et « Où ? » à chaque modification, en annulant la requête en cours. Applique le filtre « Quoi ? » à la fermeture de son écran : ne modifie pas les résultats tant que l'écran n'est pas fermé, sauf pour l'état visuel temporaire demandé par l'utilisateur.
+Applique les filtres « Quand ? », « Où ? » et « Quoi ? » à chaque modification, en annulant la requête en cours.
 
 ### Quand ?
 
@@ -95,13 +95,13 @@ Applique les filtres « Quand ? » et « Où ? » à chaque modification, en ann
 - L'onglet Catégories utilise une recherche synchrone sur les catégories Mobilizon.
 - L'onglet Organisateurs utilise une recherche asynchrone sur les organisateurs Mobilizon.
 - L'onglet Recherche filtre les événements selon les mots-clés présents dans le titre ou la description.
-- Applique le filtre à la fermeture de l'écran.
+- Applique le filtre à chaque modification.
 
 ## Services et données
 
 - Utilise l'URL de l'instance Mobilizon définie dans la configuration de l'application; ne modifie pas cette URL en dur dans les composants.
 - Utilise les identifiants Mobilizon du groupe Le Guit depuis la configuration.
-- Utilise l'API de géocodage de la Géoplateforme (`https://data.geopf.fr/geocodage`) pour les recherches de villes (limitées aux départements 24, 32, 33, 40, 47 et 64) et les données disponibles pour les résultats.
+- Utilise l'API de géocodage de la Géoplateforme (`https://data.geopf.fr/geocodage`) pour les recherches de villes (limitées aux départements 24, 32, 33, 40, 47, 64 et 65) et les données disponibles pour les résultats.
 - Utilise OpenStreetMap pour les cartes.
 - Conserve les choix utilisateur et les raccourcis selon les règles ci-dessus sans dupliquer les entrées équivalentes.
 - Gère explicitement les données absentes, les erreurs réseau et les états de chargement.

@@ -2,14 +2,13 @@
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { canSearchCities, searchCities } from '../services/geocoding'
 import type { City } from '../utils/where'
-import AppIcon from './AppIcon.vue'
+import SearchField from './SearchField.vue'
 
 // « dropdown » : liste attachée au champ ; « page » : résultats en boutons sur une page dédiée.
 const props = defineProps<{ variant: 'dropdown' | 'page' }>()
 const emit = defineEmits<{ select: [city: City] }>()
 
 const id = computed(() => `city-search-${props.variant}`)
-const input = ref<HTMLInputElement | null>(null)
 const list = ref<HTMLElement | null>(null)
 const query = ref('')
 const results = ref<City[]>([])
@@ -96,11 +95,6 @@ function escape(event: KeyboardEvent) {
   active.value = -1
 }
 
-function clear() {
-  update('')
-  input.value?.focus()
-}
-
 onBeforeUnmount(cancel)
 defineExpose({ reset: () => update('') })
 </script>
@@ -108,37 +102,26 @@ defineExpose({ reset: () => update('') })
 <template>
   <div class="city-search" :class="`city-search--${variant}`">
     <div class="city-search__box">
-      <div class="city-search__field">
-        <label class="city-search__icon" :for="id">
-          <AppIcon :name="status === 'loading' ? 'spinner' : 'search'" :class="{ 'loading__spinner': status === 'loading' }" />
-          <span class="visually-hidden">Rechercher une ville</span>
-        </label>
-        <input
-          :id="id"
-          ref="input"
-          :value="query"
-          type="text"
-          role="combobox"
-          placeholder="Ville"
-          autocomplete="off"
-          spellcheck="false"
-          enterkeyhint="search"
-          aria-autocomplete="list"
-          :aria-expanded="expanded"
-          :aria-controls="`${id}-list`"
-          :aria-activedescendant="expanded && active >= 0 ? `${id}-option-${active}` : undefined"
-          @input="update(($event.target as HTMLInputElement).value)"
-          @focus="dismissed = false"
-          @blur="dismissed = variant === 'dropdown'"
-          @keydown.down.prevent="move(1)"
-          @keydown.up.prevent="move(-1)"
-          @keydown.enter.prevent="confirm"
-          @keydown.esc="escape"
-        >
-        <button v-if="query" class="button__control city-search__clear" type="button" aria-label="Effacer la recherche" @click="clear">
-          <span class="button__circle"><AppIcon name="cross" /></span>
-        </button>
-      </div>
+      <SearchField
+        :id="id"
+        :model-value="query"
+        label="Rechercher une ville"
+        placeholder="Ville"
+        role="combobox"
+        aria-autocomplete="list"
+        :aria-expanded="expanded"
+        :aria-controls="`${id}-list`"
+        :aria-activedescendant="expanded && active >= 0 ? `${id}-option-${active}` : undefined"
+        :loading="status === 'loading'"
+        :boxed="variant === 'page'"
+        @update:model-value="update"
+        @focus="dismissed = false"
+        @blur="dismissed = variant === 'dropdown'"
+        @keydown.down.prevent="move(1)"
+        @keydown.up.prevent="move(-1)"
+        @keydown.enter.prevent="confirm"
+        @keydown.esc="escape"
+      />
       <ul v-show="expanded" :id="`${id}-list`" ref="list" class="city-search__results" role="listbox" aria-label="Villes">
         <li
           v-for="(city, index) in results"
@@ -171,81 +154,17 @@ defineExpose({ reset: () => update('') })
 @use '../styles/variables' as *;
 @use '../styles/typography' as text;
 
-%box {
+.city-search--dropdown .city-search__box {
+  overflow: hidden;
   border: 1px solid var(--color-dark);
   border-radius: 1rem;
   background: var(--color-surface-clear);
   box-shadow: var(--shadow-drop);
 }
 
-.city-search--dropdown .city-search__box {
-  @extend %box;
-
-  overflow: hidden;
-}
-
-.city-search__field {
-  display: flex;
-  align-items: center;
-  min-height: calc(#{$button-round-size} - 2px);
-  padding-inline: $space-2;
-}
-
-.city-search--page .city-search__field {
-  @extend %box;
-
-  min-height: $button-round-size;
-}
-
 // Le curseur de saisie signale le focus, renforcé par l'ombre réduite des éléments actifs.
-.city-search--dropdown .city-search__box:has(input:focus-visible),
-.city-search--page .city-search__field:has(input:focus-visible) {
+.city-search--dropdown .city-search__box:has(input:focus-visible) {
   box-shadow: var(--shadow-drop-active);
-}
-
-.city-search__icon {
-  display: inline-flex;
-}
-
-.city-search__field input {
-  @include text.style(control-label);
-
-  flex: 1;
-  align-self: stretch;
-  min-width: 0;
-  padding: 0 $space-2;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--color-dark);
-}
-
-.city-search__field input::placeholder {
-  color: var(--color-dark);
-  font-weight: 300;
-}
-
-.city-search__clear {
-  align-self: stretch;
-  padding: 0 0 0 $space-2;
-  border: 0;
-  border-radius: 0.75rem;
-  background: transparent;
-}
-
-.city-search__clear:focus-visible {
-  outline: 2px solid var(--color-dark);
-  outline-offset: -2px;
-}
-
-.city-search__clear .button__circle .app-icon {
-  width: 0.5rem;
-  height: 0.5rem;
-  padding: 0;
-}
-
-.city-search__clear .app-icon :deep(path) {
-  transition: stroke 200ms ease;
 }
 
 .city-search__results {

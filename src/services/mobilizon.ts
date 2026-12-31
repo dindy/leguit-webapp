@@ -35,6 +35,13 @@ export interface EventDetails extends EventPreview {
 
 export const EVENT_PAGE_SIZE = 24
 
+export interface Category {
+  id: string
+  name: string
+}
+
+export type SearchFilters = Partial<WhereArea> & { categoryOneOf?: string[] }
+
 interface MobilizonActor {
   name: string | null
   preferredUsername: string | null
@@ -93,7 +100,10 @@ const client = new ApolloClient({
 })
 
 const upcomingEventsQuery = gql`
-  query UpcomingEvents($beginsOn: DateTime!, $page: Int!, $limit: Int!, $location: String, $radius: Float) {
+  query UpcomingEvents(
+    $beginsOn: DateTime!, $page: Int!, $limit: Int!,
+    $location: String, $radius: Float, $categoryOneOf: [String]
+  ) {
     config {
       eventCategories { id label }
     }
@@ -101,6 +111,7 @@ const upcomingEventsQuery = gql`
       beginsOn: $beginsOn
       location: $location
       radius: $radius
+      categoryOneOf: $categoryOneOf
       sortBy: START_TIME_ASC
       limit: $limit
       page: $page
@@ -122,6 +133,12 @@ const upcomingEventsQuery = gql`
         }
       }
     }
+  }
+`
+
+const categoriesQuery = gql`
+  query FullConfig {
+    config { eventCategories { id label } }
   }
 `
 
@@ -218,16 +235,22 @@ function parseCoordinates(value: string | null | undefined): EventDetails['coord
   return null
 }
 
+export async function fetchCategories(): Promise<Category[]> {
+  const { data } = await client.query<CategoriesResult>({ query: categoriesQuery, fetchPolicy: 'no-cache' })
+  return Array.from(getCategories(data?.config ?? null), ([id, name]) => ({ id, name }))
+    .sort((first, second) => first.name.localeCompare(second.name, 'fr'))
+}
+
 // Récupère une page chronologique et normalise les champs facultatifs de Mobilizon.
 export async function fetchUpcomingEvents(
   beginsOn: string,
   page: number,
   signal?: AbortSignal,
-  area?: WhereArea,
+  filters?: SearchFilters,
 ): Promise<EventPage> {
   const { data } = await client.query<SearchEventsResult>({
     query: upcomingEventsQuery,
-    variables: { beginsOn, page, limit: EVENT_PAGE_SIZE, ...area },
+    variables: { beginsOn, page, limit: EVENT_PAGE_SIZE, ...filters },
     fetchPolicy: 'no-cache',
     context: { fetchOptions: { signal }, queryDeduplication: false },
   })

@@ -173,7 +173,7 @@ L'onglet "Organisateurs" contient un champ de recherche asynchrone sur les organ
 
 L'onglet "Recherche" contient un champ de recherche textuelle permettant à l'utilisateur de filtrer les événements en fonction de mots-clés présents dans le titre ou la description des événements.
 
-Le filtre "Quoi ?" est appliqué à la fermeture de l'écran des Filtres "Quoi ?".
+Chaque modification du filtre "Quoi ?" est appliquée immédiatement ; une requête déjà en cours est annulée.
 
 ## Technologies utilisées
 
@@ -189,7 +189,7 @@ L'application utilise Open Street Map pour le service de cartographie.
 
 L'application utilise Matomo pour le suivi et l'analyse des interactions des utilisateurs.
 
-L'application utilise le service de géocodage de la Géoplateforme (https://data.geopf.fr/geocodage), qui remplace l'API adresse.data.gouv.fr, pour la recherche de villes, limitée aux communes des départements 24, 32, 33, 40, 47 et 64.
+L'application utilise le service de géocodage de la Géoplateforme (https://data.geopf.fr/geocodage), qui remplace l'API adresse.data.gouv.fr, pour la recherche de villes, limitée aux communes des départements 24, 32, 33, 40, 47, 64 et 65.
 
 L'application utilise l'instance Mobilizon https://leguit.org via son [API](https://leguit.org/api) comme source pour récupérer les événements et les informations associées aux catégories et aux organisateurs.
 
@@ -210,6 +210,8 @@ Sur desktop, le détail reprend l'encadrement des cartes ; les raccourcis sont m
 Les vues principales sont accessibles aux chemins `/`, `/favoris` et `/selection`. Le serveur de production doit servir `index.html` pour les chemins de l'application afin de permettre l'accès direct et le rechargement des pages.
 
 Sur l'accueil et la sélection, le bouton « Quand ? » ouvre un menu latéral sur mobile et desktop. Sur l'accueil, les raccourcis « À venir », « Aujourd'hui », « Demain » et « Ce week-end » filtrent immédiatement les événements selon leur date de début locale ; la liste est masquée pendant le chargement. Un calendrier présente le mois en cours (à partir de la semaine courante) et les deux suivants : un premier clic sélectionne un jour, un second clic sur une date postérieure définit la fin de la période, dont un aperçu s'affiche au survol. Le week-end va du vendredi au dimanche. Les dates choisies au calendrier sont mémorisées comme raccourcis personnalisés, supprimables, dans le stockage local du navigateur ; supprimer le raccourci actif revient à « À venir ». Le formulaire de la sélection reste à implémenter.
+
+Sur l'accueil, le bouton « Quoi ? » permet de chercher et de sélectionner plusieurs catégories (liste chargée depuis Mobilizon). Le filtre est appliqué à chaque modification. Chaque catégorie choisie devient un raccourci personnalisé, conservé sur l'appareil et supprimable ; « Toutes les catégories » annule la sélection. Les onglets Organisateurs et Recherche restent à implémenter.
 
 Sur l'accueil, le bouton « Où ? » propose « Partout » (par défaut) et « À proximité », qui demande la position de l'appareil (connexion HTTPS ou `localhost` requise), avec un rayon de 5 à 100 km (50 km par défaut). Ce filtre est appliqué à chaque modification (pour le curseur, au relâchement) et annule la requête en cours. La position est transmise à Mobilizon sous forme de geohash d'une précision d'environ 1 km et n'est pas mémorisée après rechargement. La recherche de villes (3 caractères minimum) filtre autour de la commune choisie, avec le même curseur de rayon ; chaque ville choisie devient un raccourci personnalisé, conservé sur l'appareil et supprimable.
 

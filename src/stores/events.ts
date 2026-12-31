@@ -1,30 +1,31 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { EVENT_PAGE_SIZE, fetchUpcomingEvents, type EventPreview } from '../services/mobilizon'
+import { EVENT_PAGE_SIZE, fetchUpcomingEvents, type EventPreview, type SearchFilters } from '../services/mobilizon'
 import { getWhenRange, type WhenRange, type WhenSelection } from '../utils/when'
-import { DEFAULT_RADIUS, type WhereArea, type WhereSelection } from '../utils/where'
+import { DEFAULT_RADIUS, type WhereSelection } from '../utils/where'
 
 export const useEventsStore = defineStore('events', () => {
   const events = ref<EventPreview[]>([])
   const status = ref<'idle' | 'loading' | 'success' | 'error'>('idle')
   const selectedWhen = ref<WhenSelection>('À venir')
   const selectedWhere = ref<WhereSelection>({ location: null, radius: DEFAULT_RADIUS })
+  const selectedCategories = ref<string[]>([])
   const loadingMore = ref(false)
   const moreError = ref(false)
   const hasMore = ref(false)
   let range: WhenRange | undefined
-  let area: WhereArea | undefined
+  let filters: SearchFilters | undefined
   let page = 0
   let generation = 0
   let controller: AbortController | undefined
 
   // Mobilizon recherche les chevauchements et borne les fins : seule la date de début convient ici.
-  async function matchingPage(period: WhenRange, where: WhereArea | undefined, firstPage: number, signal: AbortSignal) {
+  async function matchingPage(period: WhenRange, search: SearchFilters | undefined, firstPage: number, signal: AbortSignal) {
     let currentPage = firstPage
     const startTime = Date.parse(period.beginsOn)
     const endTime = period.before === null ? null : Date.parse(period.before)
     while (true) {
-      const result = await fetchUpcomingEvents(period.beginsOn, currentPage, signal, where)
+      const result = await fetchUpcomingEvents(period.beginsOn, currentPage, signal, search)
       signal.throwIfAborted()
       const matching = result.events.filter((event) => {
         if (!event.beginsOn) return false
@@ -46,16 +47,19 @@ export const useEventsStore = defineStore('events', () => {
     const request = ++generation
     const nextRange = getWhenRange(selectedWhen.value)
     const { location, radius } = selectedWhere.value
-    const nextArea = location ? { location, radius } : undefined
+    const categories = selectedCategories.value
+    const nextFilters = location || categories.length
+      ? { ...(location && { location, radius }), ...(categories.length && { categoryOneOf: [...categories] }) }
+      : undefined
     loadingMore.value = false
     moreError.value = false
     status.value = 'loading'
     try {
-      const result = await matchingPage(nextRange, nextArea, 1, activeController.signal)
+      const result = await matchingPage(nextRange, nextFilters, 1, activeController.signal)
       if (request !== generation) return
       events.value = result.events
       range = nextRange
-      area = nextArea
+      filters = nextFilters
       page = result.page
       hasMore.value = result.hasMore
       status.value = 'success'
@@ -79,6 +83,12 @@ export const useEventsStore = defineStore('events', () => {
       || (selection.location && selection.radius !== previous.radius)) void loadEvents()
   }
 
+  function selectCategories(ids: string[]) {
+    const previous = selectedCategories.value
+    selectedCategories.value = ids
+    if (ids.length !== previous.length || ids.some((id) => !previous.includes(id))) void loadEvents()
+  }
+
   async function loadMore() {
     if (status.value !== 'success' || loadingMore.value || !hasMore.value || !range || !controller) return
 
@@ -86,7 +96,7 @@ export const useEventsStore = defineStore('events', () => {
     loadingMore.value = true
     moreError.value = false
     try {
-      const result = await matchingPage(range, area, page + 1, controller.signal)
+      const result = await matchingPage(range, filters, page + 1, controller.signal)
       if (request !== generation) return
       const knownIds = new Set(events.value.map((event) => event.uuid))
       const newEvents = result.events.filter((event) => {
@@ -107,7 +117,7 @@ export const useEventsStore = defineStore('events', () => {
   }
 
   return {
-    events, status, selectedWhen, selectedWhere, loadingMore, moreError, hasMore,
-    loadEvents, selectWhen, selectWhere, loadMore,
+    events, status, selectedWhen, selectedWhere, selectedCategories, loadingMore, moreError, hasMore,
+    loadEvents, selectWhen, selectWhere, selectCategories, loadMore,
   }
 })
