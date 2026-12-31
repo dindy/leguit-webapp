@@ -1,0 +1,61 @@
+import { mount } from '@vue/test-utils'
+import { expect, it } from 'vitest'
+import type { EventPreview } from '../services/mobilizon'
+import AppIcon from './AppIcon.vue'
+import EventCard from './EventCard.vue'
+
+// Vérifie les informations visibles et les contrôles réservés aux futures fonctionnalités.
+const event: EventPreview = {
+  uuid: 'concert',
+  title: 'Halloween Circus',
+  picture: { url: 'https://example.org/cover.jpg', alt: 'Affiche' },
+  beginsOn: '2023-10-21T19:30:00Z',
+  showStartTime: true,
+  timezone: 'Europe/Paris',
+  organizer: { name: 'Le Circus', avatarUrl: 'https://example.org/avatar.jpg' },
+  category: 'Musique',
+  tags: ['halloween', 'concert'],
+  address: 'Le Tube, Seignosse',
+}
+
+it('renders available event details and keeps future controls unavailable', () => {
+  const wrapper = mount(EventCard, { props: { event } })
+
+  expect(wrapper.get('.event-card__cover').attributes('alt')).toBe('Affiche')
+  expect(wrapper.get('.event-card__organizer').text()).toBe('Le Circus')
+  expect(wrapper.get('.event-card__organizer').classes()).not.toContain('event-card__organizer--text-only')
+  expect(wrapper.get('.event-card__avatar').attributes()).toMatchObject({ src: event.organizer?.avatarUrl, alt: '' })
+  expect(wrapper.get('time').attributes('datetime')).toBe(event.beginsOn)
+  expect(wrapper.get('time').text()).toBe('SAM 21 OCT · 21h30')
+  expect(wrapper.get('h2').text()).toBe('Halloween Circus')
+  expect(wrapper.get('.event-card__category').text()).toBe('Musique')
+  expect(wrapper.findAll('.event-card__tag').map((tag) => tag.text())).toEqual(['#halloween', '#concert'])
+  expect(wrapper.get('.event-card__address').text()).toBe('Le Tube, Seignosse')
+  expect(wrapper.get('button').attributes('disabled')).toBeDefined()
+  expect(wrapper.get('.event-card__more').attributes('aria-hidden')).toBe('true')
+  expect(wrapper.findAllComponents(AppIcon).map((icon) => icon.props('name'))).toEqual(['star', 'marker', 'arrowLeft'])
+})
+
+it('centers the organizer name when no avatar is available', async () => {
+  const wrapper = mount(EventCard, { props: { event } })
+  await wrapper.setProps({ event: { ...event, organizer: { name: 'Le Circus', avatarUrl: null } } })
+
+  expect(wrapper.get('.event-card__organizer').classes()).toContain('event-card__organizer--text-only')
+  expect(wrapper.find('.event-card__avatar').exists()).toBe(false)
+  expect(wrapper.get('.event-card__organizer').text()).toBe('Le Circus')
+})
+
+it('omits absent details and respects an organizer’s hidden start time', async () => {
+  const wrapper = mount(EventCard, {
+    props: { event: { ...event, picture: null, organizer: null, category: null, tags: [], address: null, showStartTime: false } },
+  })
+
+  expect(wrapper.get('time').text()).toBe('SAM 21 OCT')
+  expect(wrapper.find('.event-card__cover').exists()).toBe(false)
+  expect(wrapper.find('.event-card__organizer').exists()).toBe(false)
+  expect(wrapper.find('.event-card__tags').exists()).toBe(false)
+  expect(wrapper.find('.event-card__address').exists()).toBe(false)
+
+  await wrapper.setProps({ event: { ...event, beginsOn: null } })
+  expect(wrapper.find('time').exists()).toBe(false)
+})

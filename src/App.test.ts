@@ -4,11 +4,13 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
 import { routes } from './router'
+import { fetchEventDetails, fetchUpcomingEvents } from './services/mobilizon'
 
 // Vérifie la navigation et le menu sans dépendre de l'API Mobilizon.
 vi.mock('./services/mobilizon', () => ({
   EVENT_PAGE_SIZE: 24,
   fetchUpcomingEvents: vi.fn().mockResolvedValue({ events: [], total: 0 }),
+  fetchEventDetails: vi.fn(),
 }))
 
 async function mountApp(path = '/') {
@@ -23,6 +25,39 @@ async function mountApp(path = '/') {
 }
 
 describe('navigation', () => {
+  it('opens the event details from the home card', async () => {
+    const preview = {
+      uuid: 'first', title: 'Concert', picture: null, beginsOn: null, showStartTime: false,
+      timezone: null, organizer: null, category: null, tags: [], address: null,
+    }
+    vi.mocked(fetchUpcomingEvents).mockResolvedValueOnce({ events: [preview], total: 1 })
+    vi.mocked(fetchEventDetails).mockResolvedValueOnce({
+      ...preview, endsOn: null, showEndTime: false, description: null, coordinates: null,
+      eventUrl: null, organizerUrl: null, websiteUrl: null, ticketUrl: null, priceUrls: [],
+    })
+    const { router, wrapper } = await mountApp()
+    await flushPromises()
+
+    const link = wrapper.get('article h2 a')
+    expect(link.attributes('href')).toBe('/evenements/first')
+    await link.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('event-details'))
+    await flushPromises()
+    expect(wrapper.get('h1').text()).toBe('Concert')
+    expect(fetchEventDetails).toHaveBeenCalledWith('first')
+
+    expect(wrapper.findAll('a.button--shortcut')).toHaveLength(0)
+    const back = wrapper.get('a.event-back')
+    expect(back.attributes('href')).toBe('/')
+    expect(back.attributes('aria-label')).toBe('Retour à l’accueil')
+    await back.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('home')
+    expect(wrapper.find('a.event-back').exists()).toBe(false)
+    expect(wrapper.findAll('a.button--shortcut')).toHaveLength(2)
+    wrapper.unmount()
+  })
+
   it('navigates between the three views and supports browser history', async () => {
     const { router, wrapper } = await mountApp()
     expect(wrapper.get('h1').text()).toBe('Accueil')

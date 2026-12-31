@@ -79,11 +79,11 @@ onBeforeUnmount(() => {
 
 <template>
   <h1 class="visually-hidden">Accueil</h1>
-  <p v-if="eventsStore.status === 'loading'" class="events-loading" role="status">
-    <AppIcon class="events-loading__spinner" name="spinner" />
+  <p v-if="eventsStore.status === 'loading'" class="loading" role="status">
+    <AppIcon class="loading__spinner" name="spinner" />
     Chargement des événements…
   </p>
-  <div v-else-if="eventsStore.status === 'error'" class="events-error" role="alert">
+  <div v-else-if="eventsStore.status === 'error'" class="toast" role="alert">
     <p>Impossible de charger les événements. Vérifiez votre connexion et réessayez.</p>
     <button class="button button--shortcut" type="button" @click="eventsStore.loadEvents">
       Réessayer
@@ -107,14 +107,14 @@ onBeforeUnmount(() => {
   </ul>
   <div
     v-if="eventsStore.status === 'success' && eventsStore.hasMore"
-    :class="{ 'events-error': eventsStore.moreError }"
+    :class="{ toast: eventsStore.moreError }"
     :role="eventsStore.moreError ? 'alert' : undefined"
   >
     <p v-if="eventsStore.moreError">
       Impossible de charger la suite des événements. Vérifiez votre connexion et réessayez.
     </p>
-    <p v-if="eventsStore.loadingMore" class="events-loading" role="status">
-      <AppIcon class="events-loading__spinner" name="spinner" />
+    <p v-if="eventsStore.loadingMore" class="loading" role="status">
+      <AppIcon class="loading__spinner" name="spinner" />
       Chargement des événements…
     </p>
     <button
@@ -132,39 +132,17 @@ onBeforeUnmount(() => {
 <style scoped lang="scss">
 @use '../styles/variables' as *;
 
-.events-loading {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.events-loading__spinner {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .events-loading__spinner {
-    animation: none;
-  }
-}
-
 .events-list {
   --event-columns: 1;
   margin: 0;
   padding: 0;
   list-style: none;
-  column-gap: 1.5rem;
+  column-gap: $space-6;
 }
 
 .events-list__item {
   break-inside: avoid;
-  margin-bottom: 1.5rem;
+  margin-bottom: $space-6;
 }
 
 .events-list__break {
@@ -179,7 +157,7 @@ onBeforeUnmount(() => {
   }
 
   .events-list--masonry .events-list__item {
-    width: calc((100% - #{($columns - 1) * 1.5rem}) / #{$columns});
+    width: calc((100% - #{($columns - 1) * $space-6}) / #{$columns});
 
     @for $column from 1 through $columns {
       &:nth-of-type(#{$columns}n + #{$column}) {
@@ -196,23 +174,6 @@ onBeforeUnmount(() => {
   }
 }
 
-.events-error {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  left: 1rem;
-  z-index: 2;
-  padding: 1rem;
-  border: 1px solid var(--color-dark);
-  border-radius: 15px;
-  background: var(--color-surface-clear);
-  box-shadow: var(--shadow-drop);
-}
-
-.events-error p {
-  margin: 0 0 0.75rem;
-}
-
 @media (min-width: $breakpoint-desktop) {
   @include masonry-columns(2);
 
@@ -225,14 +186,9 @@ onBeforeUnmount(() => {
 
   .events-list--masonry .events-list__break {
     flex-basis: 100%;
-    width: 1.5rem;
+    width: $space-6;
   }
 
-  .events-error {
-    right: 2rem;
-    left: auto;
-    max-width: 24rem;
-  }
 }
 
 @media (min-width: $breakpoint-wide) {

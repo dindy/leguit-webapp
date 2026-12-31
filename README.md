@@ -30,6 +30,8 @@ L'application sera intégrée en CSS sans utiliser de frameworks externes type B
 
 Les styles suivent une approche mobile first : les règles de base ciblent les petits écrans et les adaptations aux écrans plus larges utilisent des media queries `min-width`. Les seuils responsive sont centralisés dans `src/styles/_variables.scss`.
 
+Les espacements utilisent l'échelle Sass `$space-*` de `src/styles/_variables.scss`, fondée sur un pas de `0.25rem` (4 px pour une taille racine de 16 px). Les dimensions et les textes utilisent des `rem` pour suivre la taille racine ; les valeurs particulières de la maquette restent précises lorsqu'elles ne suivent pas cette grille. Les traits, bordures et ajustements fins peuvent rester en pixels.
+
 ### Ecrans de l'application
 
 #### Ecran d'accueil 
@@ -196,10 +198,18 @@ Après une première visite en ligne, l'interface, ses polices et ses ressources
 
 L'accueil charge les événements à venir par pages de 24 depuis l'API Mobilizon configurée par `VITE_MOBILIZON_API_URL`, au fur et à mesure du défilement. Les données des événements et leur expiration ne sont pas encore prises en charge hors connexion.
 
+Les cartes affichent les informations disponibles : illustration, organisateur, date, catégorie, tags et adresse. Elles donnent accès au détail de l'événement ; leur étoile reste désactivée tant que les favoris ne sont pas implémentés.
+
+Chaque carte mène à `/evenements/:uuid`, accessible également directement : le détail est chargé depuis Mobilizon et présente les informations et liens disponibles. La description HTML est assainie avant affichage ; si des coordonnées sont fournies, une carte OpenStreetMap les affiche. Les tuiles de carte ne sont pas conservées dans le cache d'images de l'application. L'étoile du détail reste désactivée en attendant la fonctionnalité favoris.
+
+Sur desktop, le détail reprend l'encadrement des cartes ; les raccourcis sont masqués et le retour à l'accueil est aligné avec le haut de la carte.
+
 Les vues principales sont accessibles aux chemins `/`, `/favoris` et `/selection`. Le serveur de production doit servir `index.html` pour les chemins de l'application afin de permettre l'accès direct et le rechargement des pages.
 
 Le lien « Instance Mobilizon » utilise l'URL définie par `VITE_MOBILIZON_API_URL` (par défaut `https://leguit.org/api`). Le lien « Qui sommes-nous ? » pointe vers `https://info.leguit.org`.
 
-Les styles réutilisables des boutons, y compris leurs états au survol et actif, sont définis dans `src/styles/_buttons.scss` (`button button--round` ou `button button--shortcut`). Le seuil desktop est centralisé dans `src/styles/_variables.scss`. La classe `page-container` aligne les zones principales sur une largeur et des marges intérieures communes en desktop.
+Les styles réutilisables des boutons, y compris leurs états au survol et actif, sont définis dans `src/styles/_buttons.scss` (`button button--round`, `button button--shortcut` ou `button button--external`). Le seuil desktop est centralisé dans `src/styles/_variables.scss`. La classe `page-container` aligne les zones principales sur une largeur et des marges intérieures communes en desktop.
+
+Les styles typographiques nommés d'après Figma sont centralisés dans `src/styles/_typography.scss` et réutilisables avec le mixin Sass `style` (par exemple `@include text.style(event-title)` après `@use`).
 
 Utilisez le composant `AppIcon` pour afficher les icônes du projet : leurs proportions sont conservées et leurs traits restent d'une épaisseur de 1,5 px. Ces icônes sont décoratives ; les contrôles qui les utilisent doivent disposer d'un libellé accessible.

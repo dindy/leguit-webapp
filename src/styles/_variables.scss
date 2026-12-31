@@ -13,6 +13,18 @@ $font-family-base: 'Inter', sans-serif;
 $font-weight-regular: 400;
 $font-weight-bold: 700;
 
+// Échelle d'espacement : un pas représente 4 px pour une racine à 16 px.
+$space-unit: 0.25rem;
+$space-1: $space-unit;
+$space-2: 2 * $space-unit;
+$space-3: 3 * $space-unit;
+$space-4: 4 * $space-unit;
+$space-6: 6 * $space-unit;
+$space-8: 8 * $space-unit;
+$space-14: 14 * $space-unit;
+
+$button-round-size: 2.625rem;
+
 $breakpoint-desktop: 48rem;
 $breakpoint-wide: 72rem;
 $breakpoint-extra-wide: 80rem;

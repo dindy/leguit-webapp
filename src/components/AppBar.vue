@@ -16,6 +16,7 @@ instanceUrl.hash = ''
 const nestedTitle = computed(() => {
   if (route.name === 'favorites') return 'Mes favoris'
   if (route.name === 'recommendations') return 'Sélection du Guit'
+  if (route.name === 'event-details') return 'Détail de l’événement'
   if (route.name === 'not-found') return 'Page introuvable'
   return ''
 })
@@ -97,7 +98,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
     </div>
   </header>
 
-  <nav class="desktop-shortcuts page-container" aria-label="Accès rapide">
+  <nav v-if="route.name !== 'event-details'" class="desktop-shortcuts page-container" aria-label="Accès rapide">
     <RouterLink class="button button--shortcut" :to="{ name: 'favorites' }">
       <AppIcon name="star" />Mes favoris
     </RouterLink>
@@ -140,6 +141,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
 
 <style scoped lang="scss">
 @use '../styles/variables' as *;
+@use '../styles/typography' as text;
 
 .appbar {
   background: var(--color-surface-clear);
@@ -150,14 +152,14 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  min-height: 59px;
-  padding: 0.5rem 1rem;
+  gap: $space-2;
+  min-height: 3.6875rem;
+  padding: $space-2 $space-4;
 }
 
 .appbar__leading {
   display: flex;
-  flex: 0 0 42px;
+  flex: 0 0 $button-round-size;
   align-items: center;
 }
 
@@ -168,13 +170,13 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
 .appbar__title,
 .menu__header h2 {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 800;
-  line-height: 1.875rem;
-  letter-spacing: -0.05em;
 }
 
 .appbar__title {
+  @include text.style(page-title);
+
+  min-width: 0;
+  overflow-wrap: anywhere;
   text-align: center;
 }
 
@@ -183,9 +185,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
 }
 
 .menu__header h2 {
-  font-weight: 700;
-  line-height: 19px;
-  letter-spacing: normal;
+  @include text.style(form-title);
+
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .appbar__desktop-nav,
@@ -196,12 +199,12 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
 .menu {
   position: fixed;
   inset: 0 auto 0 0;
-  width: min(326px, calc(100% - 32px));
+  width: min(20.375rem, calc(100% - #{$space-8}));
   max-width: none;
   height: 100dvh;
   max-height: none;
   margin: 0;
-  padding: 32px;
+  padding: $space-8;
   border: 0;
   background: var(--color-dark-clear);
   box-shadow: var(--shadow-drop-menu);
@@ -247,16 +250,18 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
 
 .menu__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 3.5rem;
+  gap: $space-2;
+  margin-bottom: $space-14;
 }
 
 .menu__links {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2rem;
+  gap: $space-8;
 }
 
 .menu__links .app-icon {
@@ -265,12 +270,14 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
 
 .menu__links a,
 .appbar__desktop-nav a {
+  @include text.style(main-menu-item-label);
+
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: $space-2;
+  max-width: 100%;
   color: var(--color-dark);
-  font-weight: 800;
-  line-height: 1.1875rem;
+  overflow-wrap: anywhere;
   text-decoration: none;
 }
 
@@ -288,7 +295,7 @@ a:focus-visible {
 @media (min-width: $breakpoint-desktop) {
   .appbar__content {
     justify-content: flex-start;
-    gap: 1rem;
+    gap: $space-4;
   }
 
   .appbar__leading--nested .appbar__logo {
@@ -310,16 +317,19 @@ a:focus-visible {
 
   .appbar__desktop-nav {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 1.5rem;
+    justify-content: flex-end;
+    gap: $space-6;
+    min-width: 0;
     margin-left: auto;
   }
 
   .desktop-shortcuts {
     display: flex;
     justify-content: flex-end;
-    gap: 1rem;
-    margin-top: 2rem;
+    gap: $space-4;
+    margin-top: $space-8;
   }
 }
 </style>

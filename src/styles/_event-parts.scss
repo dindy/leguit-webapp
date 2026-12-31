@@ -1,0 +1,75 @@
+@use 'typography' as text;
+@use 'variables' as *;
+
+// Encadrement partagé par les cartes d'aperçu et le détail sur grand écran.
+@mixin card {
+  overflow: hidden;
+  border: 1px solid var(--color-dark);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-drop);
+}
+
+// Éléments communs aux aperçus et au détail d'un événement.
+@mixin organizer {
+  @include text.style(organizer-label);
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  min-width: 0;
+  padding: $space-1 $space-2 $space-1 $space-1;
+  border-radius: 1rem;
+  background: var(--color-dark-clear);
+  overflow-wrap: anywhere;
+}
+
+@mixin avatar {
+  flex: 0 0 2.125rem;
+  width: 2.125rem;
+  height: 2.125rem;
+  border: 2px solid var(--color-surface-clear);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+@mixin favorite-disabled {
+  cursor: not-allowed;
+  background: var(--color-surface-clear);
+  box-shadow: var(--shadow-drop);
+}
+
+@mixin favorite-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  // Le tracé de l'étoile est visuellement plus lourd en bas que sa boîte.
+  transform: translateY(-0.0625rem);
+}
+
+@mixin tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+  max-width: 100%;
+}
+
+@mixin tag {
+  padding: $space-1 0.4375rem;
+  border-radius: 1rem;
+  background: var(--color-dark-clear);
+  color: var(--color-text-clear);
+  overflow-wrap: anywhere;
+}
+
+@mixin address {
+  @include text.style(address-label);
+  display: flex;
+  align-items: center;
+  gap: $space-1;
+  min-width: 0;
+  color: var(--color-text-clear);
+  overflow-wrap: anywhere;
+}
+
+@mixin marker {
+  width: 1.0625rem;
+  height: 1.25rem;
+}

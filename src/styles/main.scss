@@ -64,11 +64,42 @@ canvas {
 }
 
 main {
-  padding: 2rem;
+  padding: $space-8;
 }
 
 .page-container {
   margin-inline: auto;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+}
+
+.loading__spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.toast {
+  position: fixed;
+  right: $space-4;
+  bottom: $space-4;
+  left: $space-4;
+  z-index: 2;
+  padding: $space-4;
+  border: 1px solid var(--color-dark);
+  border-radius: 0.9375rem;
+  background: var(--color-surface-clear);
+  box-shadow: var(--shadow-drop);
+}
+
+.toast p {
+  margin: 0 0 $space-3;
 }
 
 .nested-page-title,
@@ -86,7 +117,7 @@ main {
 @media (min-width: $breakpoint-desktop) {
   .page-container {
     max-width: 75rem;
-    padding-inline: 1rem;
+    padding-inline: $space-4;
   }
 
   .nested-page-title {
@@ -97,5 +128,17 @@ main {
     overflow: visible;
     white-space: normal;
     clip-path: none;
+  }
+
+  .toast {
+    right: $space-8;
+    left: auto;
+    max-width: 24rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading__spinner {
+    animation: none;
   }
 }

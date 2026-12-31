@@ -1,3 +1,6 @@
+@use 'typography' as text;
+@use 'variables' as *;
+
 .button {
   display: inline-flex;
   align-items: center;
@@ -9,8 +12,8 @@
 }
 
 .button img {
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
   object-fit: contain;
 }
 
@@ -42,23 +45,34 @@
 }
 
 .button--round {
-  flex: 0 0 42px;
-  width: 42px;
-  height: 42px;
-  padding: 5px;
+  flex: 0 0 $button-round-size;
+  width: $button-round-size;
+  height: $button-round-size;
+  padding: 0.3125rem;
   border-radius: 50%;
 }
 
 .button--shortcut {
-  gap: 0.5rem;
-  padding: 12px;
-  border-radius: 15px;
+  @include text.style(shortcut-label);
+
+  gap: $space-2;
+  padding: $space-3;
+  border-radius: 0.9375rem;
   color: var(--color-dark);
-  font-size: 0.6875rem;
-  font-weight: 800;
-  line-height: 1.1875rem;
-  letter-spacing: 0.03em;
   text-decoration: none;
+}
+
+.button--external {
+  @include text.style(control-label);
+
+  min-height: $button-round-size;
+  max-width: 100%;
+  gap: $space-2;
+  padding: $space-2;
+  border-radius: 1rem;
+  color: var(--color-dark);
+  text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 @media (prefers-reduced-motion: reduce) {

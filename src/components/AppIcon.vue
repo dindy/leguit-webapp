@@ -47,8 +47,8 @@ const svg = computed(() => icons[props.name]
 .app-icon {
   display: inline-flex;
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
   padding: 0.5px;
 }
 

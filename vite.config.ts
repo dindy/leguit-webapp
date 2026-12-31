@@ -29,7 +29,7 @@ export default defineConfig({
         // Les images sont mises en cache à la demande avec un nombre d'entrées limité.
         runtimeCaching: [
           {
-            urlPattern: ({ request }) => request.destination === 'image',
+            urlPattern: ({ request, url }) => request.destination === 'image' && url.hostname !== 'tile.openstreetmap.org',
             handler: 'CacheFirst',
             options: {
               cacheName: 'event-images',
