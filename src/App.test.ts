@@ -299,9 +299,90 @@ describe('navigation', () => {
     notFound.wrapper.unmount()
   })
 
+  it('opens the mobile date filter and closes it with focus and scrolling restored', async () => {
+    const { wrapper } = await mountApp()
+    const dialog = wrapper.get('#when-dialog').element as HTMLDialogElement
+    dialog.showModal = () => {
+      dialog.setAttribute('open', '')
+      wrapper.get<HTMLButtonElement>('button[aria-label="Fermer le filtre Quand ?"]').element.focus()
+    }
+    dialog.close = () => dialog.removeAttribute('open')
+    const button = wrapper.get('summary[aria-label="Quand ? : À venir"]')
+    const details = wrapper.get('.when-filter details').element as HTMLDetailsElement
+    document.documentElement.style.overflow = 'auto'
+
+    await button.trigger('click')
+    await vi.waitFor(() => expect(dialog.open).toBe(true))
+    expect(details.open).toBe(true)
+    expect(document.documentElement.style.overflow).toBe('hidden')
+    expect(document.activeElement).toBe(wrapper.get('button[aria-label="Fermer le filtre Quand ?"]').element)
+    expect(wrapper.get('#when-title').text()).toBe('Quand ?')
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await wrapper.vm.$nextTick()
+    expect(dialog.open).toBe(false)
+    expect(details.open).toBe(false)
+    expect(document.activeElement).toBe(button.element)
+    expect(document.documentElement.style.overflow).toBe('auto')
+
+    await button.trigger('click')
+    await vi.waitFor(() => expect(dialog.open).toBe(true))
+    await wrapper.get('button[aria-label="Fermer le filtre Quand ?"]').trigger('click')
+    expect(dialog.open).toBe(false)
+    expect(document.activeElement).toBe(button.element)
+    document.documentElement.style.removeProperty('overflow')
+    wrapper.unmount()
+  })
+
+  it('adapts the open date filter to desktop and closes on outside click or navigation', async () => {
+    const { router, wrapper } = await mountApp()
+    const dialog = wrapper.get('#when-dialog').element as HTMLDialogElement
+    dialog.showModal = () => dialog.setAttribute('open', '')
+    dialog.close = () => dialog.removeAttribute('open')
+    const root = wrapper.get<HTMLElement>('.when-filter').element
+    const button = wrapper.get('summary[aria-label="Quand ? : À venir"]')
+    const details = wrapper.get('.when-filter details').element as HTMLDetailsElement
+
+    await button.trigger('click')
+    await vi.waitFor(() => expect(dialog.open).toBe(true))
+    root.style.setProperty('--when-filter-desktop', '1')
+    window.dispatchEvent(new Event('resize'))
+    await wrapper.vm.$nextTick()
+    expect(dialog.open).toBe(false)
+    expect(wrapper.find('#when-panel').exists()).toBe(true)
+    expect(details.open).toBe(true)
+    expect(document.documentElement.style.overflow).not.toBe('hidden')
+
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await wrapper.vm.$nextTick()
+    expect(details.open).toBe(false)
+
+    await button.trigger('click')
+    expect(details.open).toBe(true)
+    await button.trigger('click')
+    expect(details.open).toBe(false)
+    await button.trigger('click')
+    root.style.setProperty('--when-filter-desktop', '0')
+    window.dispatchEvent(new Event('resize'))
+    await wrapper.vm.$nextTick()
+    expect(dialog.open).toBe(true)
+    await router.push('/selection')
+    await flushPromises()
+    expect(wrapper.find('summary[aria-label="Quand ? : À venir"]').exists()).toBe(true)
+    expect(dialog.open).toBe(false)
+    expect(document.documentElement.style.overflow).not.toBe('hidden')
+    await button.trigger('click')
+    await vi.waitFor(() => expect(document.documentElement.style.overflow).toBe('hidden'))
+    await router.push('/favoris')
+    await flushPromises()
+    expect(wrapper.find('summary[aria-label="Quand ? : À venir"]').exists()).toBe(false)
+    expect(document.documentElement.style.overflow).not.toBe('hidden')
+    wrapper.unmount()
+  })
+
   it('opens and closes the mobile menu and navigates to favorites', async () => {
     const { wrapper } = await mountApp()
-    const dialog = wrapper.get('dialog').element as HTMLDialogElement
+    const dialog = wrapper.get('#app-menu').element as HTMLDialogElement
     // Simule les méthodes du dialogue natif absentes de l'environnement de test.
     dialog.showModal = () => dialog.setAttribute('open', '')
     dialog.close = () => {
@@ -314,16 +395,16 @@ describe('navigation', () => {
     expect(dialog.open).toBe(true)
     expect(menuButton.attributes('aria-expanded')).toBe('true')
 
-    await wrapper.get('dialog').trigger('cancel')
+    await wrapper.get('#app-menu').trigger('cancel')
     expect(dialog.open).toBe(false)
     expect(menuButton.attributes('aria-expanded')).toBe('false')
 
     await menuButton.trigger('click')
-    await wrapper.get('dialog').trigger('keydown', { key: 'Escape' })
+    await wrapper.get('#app-menu').trigger('keydown', { key: 'Escape' })
     expect(dialog.open).toBe(false)
 
     await menuButton.trigger('click')
-    await wrapper.get('dialog').get('a[href="/favoris"]').trigger('click')
+    await wrapper.get('#app-menu').get('a[href="/favoris"]').trigger('click')
     await flushPromises()
     expect(dialog.open).toBe(false)
     expect(wrapper.get('h1').text()).toBe('Mes favoris')
@@ -337,7 +418,7 @@ describe('navigation', () => {
 
   it('closes the mobile menu when switching to desktop', async () => {
     const { wrapper } = await mountApp()
-    const dialog = wrapper.get('dialog').element as HTMLDialogElement
+    const dialog = wrapper.get('#app-menu').element as HTMLDialogElement
     dialog.showModal = () => dialog.setAttribute('open', '')
     dialog.close = () => dialog.removeAttribute('open')
 
@@ -357,7 +438,7 @@ describe('navigation', () => {
 
   it('keeps the menu state when reopened before its close event', async () => {
     const { wrapper } = await mountApp()
-    const dialog = wrapper.get('dialog').element as HTMLDialogElement
+    const dialog = wrapper.get('#app-menu').element as HTMLDialogElement
     dialog.showModal = () => dialog.setAttribute('open', '')
     dialog.close = () => dialog.removeAttribute('open')
     const menuButton = wrapper.get('button[aria-label="Ouvrir le menu"]')

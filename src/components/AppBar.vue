@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 import Logo from './Logo.vue'
+import WhenFilter from './WhenFilter.vue'
 
 const route = useRoute()
 const menuOpen = ref(false)
@@ -98,25 +99,32 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
     </div>
   </header>
 
-  <nav v-if="route.name !== 'event-details'" class="desktop-shortcuts page-container" aria-label="Accès rapide">
-    <!-- Un raccourci actif permet de revenir à l'accueil tout en restant visuellement sélectionné. -->
-    <RouterLink
-      class="button button--shortcut"
-      :class="{ 'button--selected': route.name === 'favorites' }"
-      :to="{ name: route.name === 'favorites' ? 'home' : 'favorites' }"
-      :aria-label="route.name === 'favorites' ? 'Retour à l’accueil depuis Mes favoris' : undefined"
-    >
-      <AppIcon name="star" />Mes favoris
-    </RouterLink>
-    <RouterLink
-      class="button button--shortcut"
-      :class="{ 'button--selected': route.name === 'recommendations' }"
-      :to="{ name: route.name === 'recommendations' ? 'home' : 'recommendations' }"
-      :aria-label="route.name === 'recommendations' ? 'Retour à l’accueil depuis Sélection du Guit' : undefined"
-    >
-      <AppIcon name="heart" />Sélection du Guit
-    </RouterLink>
-  </nav>
+  <div
+    v-if="route.name !== 'event-details'"
+    class="page-container app-controls"
+    :class="{ 'app-controls--filter': route.name === 'home' || route.name === 'recommendations' }"
+  >
+    <WhenFilter v-if="route.name === 'home' || route.name === 'recommendations'" />
+    <nav class="desktop-shortcuts" aria-label="Accès rapide">
+      <!-- Un raccourci actif permet de revenir à l'accueil tout en restant visuellement sélectionné. -->
+      <RouterLink
+        class="button button--shortcut"
+        :class="{ 'button--selected': route.name === 'favorites' }"
+        :to="{ name: route.name === 'favorites' ? 'home' : 'favorites' }"
+        :aria-label="route.name === 'favorites' ? 'Retour à l’accueil depuis Mes favoris' : undefined"
+      >
+        <AppIcon name="star" />Mes favoris
+      </RouterLink>
+      <RouterLink
+        class="button button--shortcut"
+        :class="{ 'button--selected': route.name === 'recommendations' }"
+        :to="{ name: route.name === 'recommendations' ? 'home' : 'recommendations' }"
+        :aria-label="route.name === 'recommendations' ? 'Retour à l’accueil depuis Sélection du Guit' : undefined"
+      >
+        <AppIcon name="heart" />Sélection du Guit
+      </RouterLink>
+    </nav>
+  </div>
 
   <dialog
     id="app-menu"
@@ -205,6 +213,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
 .appbar__desktop-nav,
 .desktop-shortcuts {
   display: none;
+}
+
+.app-controls--filter {
+  padding: $space-4 $space-4 0;
 }
 
 .menu {
@@ -340,7 +352,19 @@ a:focus-visible {
     display: flex;
     justify-content: flex-end;
     gap: $space-4;
-    margin-top: $space-8;
+    margin-left: auto;
+  }
+
+  .desktop-shortcuts .button--shortcut {
+    min-height: $button-round-size;
+    padding-block: $space-2;
+  }
+
+  .app-controls {
+    display: flex;
+    align-items: flex-start;
+    gap: $space-4;
+    padding: $space-8 $space-4 0;
   }
 }
 </style>

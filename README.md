@@ -211,6 +211,8 @@ Sur desktop, le détail reprend l'encadrement des cartes ; les raccourcis sont m
 
 Les vues principales sont accessibles aux chemins `/`, `/favoris` et `/selection`. Le serveur de production doit servir `index.html` pour les chemins de l'application afin de permettre l'accès direct et le rechargement des pages.
 
+Sur l'accueil et la sélection, le bouton « Quand ? » ouvre un écran mobile ou un panneau desktop. Le formulaire est encore vide et ne modifie pas les événements affichés.
+
 Le lien « Instance Mobilizon » utilise l'URL définie par `VITE_MOBILIZON_API_URL` (par défaut `https://leguit.org/api`). Le lien « Qui sommes-nous ? » pointe vers `https://info.leguit.org`.
 
 Les styles réutilisables des boutons, y compris leurs états au survol et actif, sont définis dans `src/styles/_buttons.scss` (`button button--round`, `button button--shortcut` ou `button button--external`). Le seuil desktop est centralisé dans `src/styles/_variables.scss`. La classe `page-container` aligne les zones principales sur une largeur et des marges intérieures communes en desktop.
