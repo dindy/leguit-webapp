@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchEventDetails, type EventDetails } from '../services/mobilizon'
 import EventDetailsView from './EventDetailsView.vue'
 
@@ -28,7 +28,12 @@ const event: EventDetails = {
   priceUrls: ['https://example.org/prix'],
 }
 
-beforeEach(() => vi.mocked(fetchEventDetails).mockReset())
+beforeEach(() => {
+  vi.mocked(fetchEventDetails).mockReset()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-06-15T10:00:00Z'))
+})
+afterEach(() => vi.useRealTimers())
 
 // Le service et la carte sont isolés pour vérifier les états de la page sans réseau.
 async function mountDetails(uuid = 'first') {
@@ -62,7 +67,7 @@ describe('EventDetailsView', () => {
 
     expect(wrapper.get('h1').text()).toBe('Concert')
     expect(wrapper.get('.event-details__cover').attributes('alt')).toBe('Affiche')
-    expect(wrapper.get('time').text()).toBe('vendredi 1 janvier à 21h30')
+    expect(wrapper.get('time').text()).toBe('Le vendredi 1 janvier 2027 de 21h30')
     expect(wrapper.get('.event-details__organizer').text()).toBe('Le Guit')
     expect(wrapper.get('.event-details__tag').text()).toBe('#concert')
     expect(wrapper.get('.event-details__description strong').text()).toBe('à tous')

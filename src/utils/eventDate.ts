@@ -52,17 +52,22 @@ export function formatEventDetailsDate(event: EventDetails): string | null {
     weekday: 'long', day: 'numeric', month: 'long', timeZone,
   })
   const yearFormatter = new Intl.DateTimeFormat('fr-FR', { year: 'numeric', timeZone })
-  const showYear = end !== null && yearFormatter.format(start) !== yearFormatter.format(end)
-  const dateLabel = (date: Date) => `${dayFormatter.format(date)}${showYear ? ` ${yearFormatter.format(date)}` : ''}`
+  const dayKey = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric', month: '2-digit', day: '2-digit', timeZone,
+  })
+  const currentYear = yearFormatter.format(new Date())
+  const dateLabel = (date: Date) => {
+    const year = yearFormatter.format(date)
+    const showYear = year !== currentYear
+    return `${dayFormatter.format(date)}${showYear ? ` ${year}` : ''}`
+  }
   const startLabel = `${dateLabel(start)}${event.showStartTime ? ` à ${timeLabel(start, timeZone)}` : ''}`
-  if (!end || end.getTime() === start.getTime()) return startLabel
-  const dayKey = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone })
+  if (!end) return `Le ${startLabel}`
   if (dayKey.format(start) === dayKey.format(end)) {
-    if (event.showStartTime && event.showEndTime) {
-      return `${dateLabel(start)} de ${timeLabel(start, timeZone)} à ${timeLabel(end, timeZone)}`
-    }
-    return event.showEndTime ? `${dateLabel(start)} jusqu’à ${timeLabel(end, timeZone)}` : startLabel
+    const startTime = event.showStartTime ? ` de ${timeLabel(start, timeZone)}` : ''
+    const endTime = event.showEndTime ? ` à ${timeLabel(end, timeZone)}` : ''
+    return `Le ${dateLabel(start)}${startTime}${endTime}`
   }
   const endLabel = `${dateLabel(end)}${event.showEndTime ? ` à ${timeLabel(end, timeZone)}` : ''}`
-  return `Du ${startLabel} au ${endLabel}`
+  return `Du ${startLabel} jusqu'au ${endLabel}`
 }
