@@ -41,7 +41,7 @@ const selected = computed(() => favorites.isFavorite(props.event.uuid))
   fill: var(--color-surface-clear);
 }
 
-@media (min-width: $breakpoint-desktop) {
+@media (hover: hover) and (min-width: $breakpoint-desktop) {
   .favorite-button[aria-pressed='true']:hover :deep(path) {
     fill: var(--color-surface-clear);
   }

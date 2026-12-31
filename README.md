@@ -32,6 +32,8 @@ Les styles suivent une approche mobile first : les règles de base ciblent les p
 
 Les espacements utilisent l'échelle Sass `$space-*` de `src/styles/_variables.scss`, fondée sur un pas de `0.25rem` (4 px pour une taille racine de 16 px). Les dimensions et les textes utilisent des `rem` pour suivre la taille racine ; les valeurs particulières de la maquette restent précises lorsqu'elles ne suivent pas cette grille. Les traits, bordures et ajustements fins peuvent rester en pixels.
 
+Sur desktop, un second clic sur le raccourci « Mes favoris » ou « Sélection du Guit » actif ramène à l'accueil.
+
 ### Ecrans de l'application
 
 #### Ecran d'accueil 

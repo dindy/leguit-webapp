@@ -99,10 +99,21 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
   </header>
 
   <nav v-if="route.name !== 'event-details'" class="desktop-shortcuts page-container" aria-label="Accès rapide">
-    <RouterLink class="button button--shortcut" :to="{ name: 'favorites' }">
+    <!-- Un raccourci actif permet de revenir à l'accueil tout en restant visuellement sélectionné. -->
+    <RouterLink
+      class="button button--shortcut"
+      :class="{ 'button--selected': route.name === 'favorites' }"
+      :to="{ name: route.name === 'favorites' ? 'home' : 'favorites' }"
+      :aria-label="route.name === 'favorites' ? 'Retour à l’accueil depuis Mes favoris' : undefined"
+    >
       <AppIcon name="star" />Mes favoris
     </RouterLink>
-    <RouterLink class="button button--shortcut" :to="{ name: 'recommendations' }">
+    <RouterLink
+      class="button button--shortcut"
+      :class="{ 'button--selected': route.name === 'recommendations' }"
+      :to="{ name: route.name === 'recommendations' ? 'home' : 'recommendations' }"
+      :aria-label="route.name === 'recommendations' ? 'Retour à l’accueil depuis Sélection du Guit' : undefined"
+    >
       <AppIcon name="heart" />Sélection du Guit
     </RouterLink>
   </nav>
