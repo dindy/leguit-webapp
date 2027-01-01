@@ -136,16 +136,16 @@
   }
 }
 
-// Les appareils tactiles ne conservent pas de style de survol après un appui.
+// Le survol reprend le gris clair de la variante « select-hover » sans écraser un état actif.
 @media (hover: hover) {
-  .button:where(:not(.favorite-button)):hover {
-    color: var(--color-surface-clear);
-    background-color: var(--color-dark);
-    box-shadow: var(--shadow-drop-active);
+  .button:where(:not(.favorite-button):not(.button--selected):not([aria-current='page'])):hover {
+    color: var(--color-dark);
+    background-color: var(--color-clear);
+    box-shadow: var(--shadow-drop);
   }
 
-  .button:where(:not(.favorite-button)):hover .app-icon path {
-    stroke: var(--color-surface-clear);
+  .button:where(:not(.favorite-button):not(.button--selected):not([aria-current='page'])):hover .app-icon path {
+    stroke: var(--color-dark);
   }
 }
 

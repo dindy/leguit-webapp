@@ -131,20 +131,14 @@ onBeforeUnmount(() => closeFilter(false))
 
 .filter__caret :deep(.app-icon) {
   width: 0.5rem;
-  height: 0.25rem;
+  height: 0.5rem;
   padding: 0;
+  transform: rotate(-90deg);
   transition: transform 200ms ease;
 }
 
 .filter__trigger[aria-expanded='true'] .filter__caret :deep(.app-icon) {
-  transform: rotate(180deg);
-}
-
-@media (hover: hover) {
-  // Le contrôle conserve un contraste lisible sur son fond clair au survol du filtre.
-  .filter__trigger:hover .button__control .filter__caret {
-    background-color: var(--color-text-clear);
-  }
+  transform: rotate(90deg);
 }
 
 .filter__dialog {
