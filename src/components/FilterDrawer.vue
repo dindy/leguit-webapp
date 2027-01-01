@@ -96,7 +96,7 @@ onBeforeUnmount(() => closeFilter(false))
     >
       <span class="button__label">
         <AppIcon :name="icon" />
-        <span>{{ label }}</span>
+        <span class="filter__trigger-label">{{ label }}</span>
       </span>
       <span class="button__control">
         <span class="button__circle filter__caret"><AppIcon name="caretBottom" /></span>

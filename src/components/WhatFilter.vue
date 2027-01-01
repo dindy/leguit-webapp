@@ -164,8 +164,8 @@ function move(event: KeyboardEvent) {
   gap: $space-2;
 }
 
-// Plusieurs catégories ne doivent pas élargir indéfiniment le déclencheur.
-.what-filter :deep(.filter__trigger .button__label > span) {
+// Plusieurs critères ne doivent pas élargir indéfiniment le déclencheur.
+.what-filter :deep(.filter__trigger .filter__trigger-label) {
   max-width: 8rem;
   overflow: hidden;
   text-overflow: ellipsis;
