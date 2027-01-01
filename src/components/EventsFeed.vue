@@ -42,9 +42,12 @@ onBeforeUnmount(() => intersectionObserver?.disconnect())
     Chargement des événements…
   </p>
   <div v-else-if="eventsStore.status === 'error'" class="toast" role="alert">
-    <p>Impossible de charger les événements. Vérifiez votre connexion et réessayez.</p>
+    <p>Impossible de charger les événements. Vérifiez votre connexion et réessayez. Vos favoris restent disponibles hors connexion.</p>
     <button class="button button--shortcut" type="button" @click="eventsStore.loadEvents()">
       Réessayer
+    </button>
+    <button class="button button--shortcut" type="button" @click="$router.push('/favoris')">
+      Favoris
     </button>
   </div>
   <p v-else-if="eventsStore.status === 'success' && !eventsStore.events.length" role="status">
@@ -81,3 +84,14 @@ onBeforeUnmount(() => intersectionObserver?.disconnect())
     </button>
   </div>
 </template>
+
+<style scoped lang="scss">
+@use '../styles/variables' as *;
+
+.toast {
+  .button + .button {
+    margin-left: $space-2;
+  }
+}
+
+</style>
