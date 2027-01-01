@@ -429,6 +429,47 @@ describe('navigation', () => {
     wrapper.unmount()
   })
 
+  it('updates one new text shortcut per filter opening', async () => {
+    vi.useFakeTimers()
+    vi.mocked(fetchUpcomingEvents).mockClear()
+    const { wrapper } = await mountApp()
+    await flushPromises()
+    const dialog = wrapper.get('#what-dialog').element as HTMLDialogElement
+    dialog.showModal = () => dialog.setAttribute('open', '')
+    dialog.close = () => dialog.removeAttribute('open')
+    await wrapper.get('button[aria-label="Quoi ? : Tout"]').trigger('click')
+    await wrapper.findAll('#what-dialog [role="tab"]')[2].trigger('click')
+
+    await wrapper.get('#event-search').setValue(' concert ')
+    expect(vi.mocked(fetchUpcomingEvents).mock.lastCall?.[3]).toEqual({ term: 'concert' })
+    vi.advanceTimersByTime(500)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('button[aria-label="Quoi ? : « concert »"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Supprimer le raccourci « concert »"]').exists()).toBe(true)
+
+    await wrapper.get('#event-search').setValue('spectacle')
+    vi.advanceTimersByTime(500)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('button[aria-label="Supprimer le raccourci « concert »"]').exists()).toBe(false)
+    expect(wrapper.findAll('button[aria-label^="Supprimer le raccourci"]')).toHaveLength(1)
+    expect(wrapper.find('button[aria-label="Quoi ? : « spectacle »"]').exists()).toBe(true)
+
+    await wrapper.get('button[aria-label="Fermer le filtre Quoi ?"]').trigger('click')
+    await wrapper.get('button[aria-label="Quoi ? : « spectacle »"]').trigger('click')
+    await wrapper.get('#event-search').setValue('théâtre')
+    vi.advanceTimersByTime(500)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('#what-dialog .custom-shortcut')).toHaveLength(2)
+    expect(wrapper.findAll('button[aria-label="Supprimer le raccourci « théâtre »"]')).toHaveLength(1)
+
+    await wrapper.get('#event-search').setValue('')
+    await flushPromises()
+    expect(wrapper.find('button[aria-label="Supprimer le raccourci « théâtre »"]').exists()).toBe(false)
+    expect(wrapper.findAll('#what-dialog .custom-shortcut')).toHaveLength(1)
+    expect(wrapper.get<HTMLInputElement>('#event-search').element.value).toBe('')
+    wrapper.unmount()
+  })
+
   it('switches the "Quoi ?" tabs with a click or the keyboard', async () => {
     const { wrapper } = await mountApp()
     const tabs = wrapper.findAll<HTMLButtonElement>('#what-dialog [role="tab"]')

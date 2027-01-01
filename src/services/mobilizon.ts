@@ -42,7 +42,10 @@ export interface Category {
   name: string
 }
 
-export type SearchFilters = Partial<WhereArea> & { categoryOneOf?: string[] }
+export type SearchFilters = Partial<WhereArea> & {
+  categoryOneOf?: string[]
+  term?: string
+}
 
 export interface Organizer {
   // Identifiant fédéré du groupe : « nom » ou « nom@domaine ».
@@ -114,7 +117,7 @@ const client = new ApolloClient({
 const upcomingEventsQuery = gql`
   query UpcomingEvents(
     $beginsOn: DateTime!, $page: Int!, $limit: Int!,
-    $location: String, $radius: Float, $categoryOneOf: [String]
+    $location: String, $radius: Float, $categoryOneOf: [String], $term: String
   ) {
     config {
       eventCategories { id label }
@@ -124,6 +127,7 @@ const upcomingEventsQuery = gql`
       location: $location
       radius: $radius
       categoryOneOf: $categoryOneOf
+      term: $term
       sortBy: START_TIME_ASC
       limit: $limit
       page: $page

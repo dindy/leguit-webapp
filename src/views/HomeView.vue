@@ -48,7 +48,7 @@ onBeforeUnmount(() => intersectionObserver?.disconnect())
     </button>
   </div>
   <p v-else-if="eventsStore.status === 'success' && !eventsStore.events.length" role="status">
-    {{ eventsStore.selectedCategories.length || eventsStore.selectedOrganizers.length ? 'Aucun événement ne correspond à ces filtres.'
+    {{ eventsStore.selectedCategories.length || eventsStore.selectedOrganizers.length || eventsStore.selectedText.trim() ? 'Aucun événement ne correspond à ces filtres.'
       : eventsStore.selectedWhere.location ? 'Aucun événement à proximité pour cette période.' : 'Aucun événement pour cette période.' }}
   </p>
   <EventsList v-else-if="eventsStore.status === 'success'" :events="eventsStore.events" label="Événements" />

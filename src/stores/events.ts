@@ -16,6 +16,7 @@ export const useEventsStore = defineStore('events', () => {
   const selectedWhere = ref<WhereSelection>({ location: null, radius: DEFAULT_RADIUS })
   const selectedCategories = ref<string[]>([])
   const selectedOrganizers = ref<string[]>([])
+  const selectedText = ref('')
   const loadingMore = ref(false)
   const moreError = ref(false)
   const hasMore = ref(false)
@@ -56,8 +57,13 @@ export const useEventsStore = defineStore('events', () => {
     const nextRange = getWhenRange(selectedWhen.value)
     const { location, radius } = selectedWhere.value
     const categories = selectedCategories.value
-    const nextFilters = location || categories.length
-      ? { ...(location && { location, radius }), ...(categories.length && { categoryOneOf: [...categories] }) }
+    const text = selectedText.value.trim()
+    const nextFilters = location || categories.length || text
+      ? {
+          ...(location && { location, radius }),
+          ...(categories.length && { categoryOneOf: [...categories] }),
+          ...(text && { term: text }),
+        }
       : undefined
     const nextSearch: Search = { filters: nextFilters, organizers: selectedOrganizers.value }
     loadingMore.value = false
@@ -102,6 +108,12 @@ export const useEventsStore = defineStore('events', () => {
   const selectCategories = (ids: string[]) => selectValues(selectedCategories, ids)
   const selectOrganizers = (ids: string[]) => selectValues(selectedOrganizers, ids)
 
+  function selectText(value: string) {
+    if (selectedText.value === value) return
+    selectedText.value = value
+    void loadEvents()
+  }
+
   async function loadMore() {
     if (status.value !== 'success' || loadingMore.value || !hasMore.value || !range || !search || !controller) return
 
@@ -130,8 +142,8 @@ export const useEventsStore = defineStore('events', () => {
   }
 
   return {
-    events, status, selectedWhen, selectedWhere, selectedCategories, selectedOrganizers,
+    events, status, selectedWhen, selectedWhere, selectedCategories, selectedOrganizers, selectedText,
     loadingMore, moreError, hasMore,
-    loadEvents, selectWhen, selectWhere, selectCategories, selectOrganizers, loadMore,
+    loadEvents, selectWhen, selectWhere, selectCategories, selectOrganizers, selectText, loadMore,
   }
 })

@@ -60,6 +60,7 @@ describe('fetchUpcomingEvents', () => {
     expect(request.variables).toEqual({ beginsOn: '2026-12-30T12:00:00.000Z', page: 2, limit: EVENT_PAGE_SIZE })
     expect(request.query).toContain('sortBy: START_TIME_ASC')
     expect(request.query).toContain('page: $page')
+    expect(request.query).toContain('term: $term')
     expect(request.query).toContain('eventCategories')
     expect(new Headers(options.headers).get('accept-language')).toBe('fr')
   })

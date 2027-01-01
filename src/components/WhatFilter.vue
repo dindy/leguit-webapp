@@ -4,14 +4,17 @@ import type { Category, Organizer } from '../services/mobilizon'
 import { useCategoryShortcutsStore } from '../stores/categoryShortcuts'
 import { useEventsStore } from '../stores/events'
 import { useOrganizerShortcutsStore } from '../stores/organizerShortcuts'
+import { normalizeSearchTerm, useTextShortcutsStore } from '../stores/textShortcuts'
 import CategoryPicker from './CategoryPicker.vue'
 import CustomShortcut from './CustomShortcut.vue'
 import FilterDrawer from './FilterDrawer.vue'
 import OrganizerPicker from './OrganizerPicker.vue'
+import TextSearchPicker from './TextSearchPicker.vue'
 
 const eventsStore = useEventsStore()
 const categoryStore = useCategoryShortcutsStore()
 const organizerStore = useOrganizerShortcutsStore()
+const textStore = useTextShortcutsStore()
 const isOpen = ref(false)
 const shortcutGroup = ref<HTMLElement | null>(null)
 const shortcuts = computed(() => [
@@ -31,11 +34,23 @@ const shortcuts = computed(() => [
     select: () => toggleOrganizer(organizer),
     remove: () => organizerStore.remove(organizer),
   })),
+  ...textStore.shortcuts.map((term) => ({
+    key: `text-${term}`,
+    name: `« ${term} »`,
+    image: null,
+    selected: normalizeSearchTerm(eventsStore.selectedText) === normalizeSearchTerm(term),
+    select: () => toggleText(term),
+    remove: () => textStore.remove(term),
+  })),
 ])
-const label = computed(() => shortcuts.value
-  .filter((shortcut) => shortcut.selected)
-  .map((shortcut) => shortcut.name)
-  .join(', ') || 'Tout')
+const label = computed(() => Array.from(new Set([
+  ...shortcuts.value.filter((shortcut) => shortcut.selected).map((shortcut) => shortcut.name),
+  ...(eventsStore.selectedText.trim()
+    && !textStore.shortcuts.some((term) =>
+      normalizeSearchTerm(term) === normalizeSearchTerm(eventsStore.selectedText))
+    ? [`« ${eventsStore.selectedText.trim()} »`]
+    : []),
+])).join(', ') || 'Tout')
 
 const toggled = (ids: string[], id: string) =>
   ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]
@@ -48,6 +63,15 @@ function toggleCategory(category: Category) {
 function toggleOrganizer(organizer: Organizer) {
   organizerStore.add(organizer)
   eventsStore.selectOrganizers(toggled(eventsStore.selectedOrganizers, organizer.id))
+}
+
+function toggleText(term: string) {
+  eventsStore.selectText(normalizeSearchTerm(eventsStore.selectedText) === normalizeSearchTerm(term) ? '' : term)
+}
+
+function openFilter() {
+  textStore.startSession()
+  isOpen.value = true
 }
 
 async function removeShortcut(shortcut: (typeof shortcuts.value)[number], index: number) {
@@ -84,7 +108,7 @@ function move(event: KeyboardEvent) {
 
 <template>
   <div class="what-filter">
-    <FilterDrawer id="what" title="Quoi ?" icon="search" :label="label" @open="isOpen = true" @close="isOpen = false">
+    <FilterDrawer id="what" title="Quoi ?" icon="search" :label="label" @open="openFilter" @close="isOpen = false">
       <div ref="shortcutGroup" class="filter__shortcuts" role="group" aria-label="Raccourcis Quoi ?">
         <button
           class="button button--shortcut what-filter__shortcut"
@@ -150,6 +174,13 @@ function move(event: KeyboardEvent) {
           :active="isOpen && selected === index"
           :selected="eventsStore.selectedOrganizers"
           @toggle="toggleOrganizer"
+        />
+        <TextSearchPicker
+          v-else-if="tab.id === 'search'"
+          :active="isOpen && selected === index"
+          :value="eventsStore.selectedText"
+          @update:value="eventsStore.selectText"
+          @save="textStore.record"
         />
       </div>
     </FilterDrawer>

@@ -133,6 +133,22 @@ it('skips raw pages without a selected organizer', async () => {
   expect(store.hasMore).toBe(false)
 })
 
+it('applies trimmed text searches and reloads when the field changes', async () => {
+  vi.mocked(fetchUpcomingEvents).mockResolvedValue({ events: [], total: 0 })
+  setActivePinia(createPinia())
+  const store = useEventsStore()
+
+  store.selectText(' concert de jazz ')
+  await vi.waitFor(() => expect(store.status).toBe('success'))
+  expect(fetchUpcomingEvents).toHaveBeenLastCalledWith(
+    expect.any(String), 1, expect.any(AbortSignal), { term: 'concert de jazz' })
+
+  store.selectText('')
+  await vi.waitFor(() => expect(fetchUpcomingEvents).toHaveBeenCalledTimes(2))
+  expect(fetchUpcomingEvents).toHaveBeenLastCalledWith(
+    expect.any(String), 1, expect.any(AbortSignal), undefined)
+})
+
 it('keeps old results and blocks their pagination when a new filter fails', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.mocked(fetchUpcomingEvents)
