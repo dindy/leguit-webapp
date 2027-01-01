@@ -140,6 +140,13 @@ onBeforeUnmount(() => closeFilter(false))
   transform: rotate(180deg);
 }
 
+@media (hover: hover) {
+  // Le contrôle conserve un contraste lisible sur son fond clair au survol du filtre.
+  .filter__trigger:hover .button__control .filter__caret {
+    background-color: var(--color-text-clear);
+  }
+}
+
 .filter__dialog {
   @include drawer.filter-drawer;
 }
