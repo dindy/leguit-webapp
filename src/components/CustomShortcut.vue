@@ -7,10 +7,16 @@ defineEmits<{ select: []; remove: [] }>()
 
 <template>
   <span class="button button--select custom-shortcut" :class="{ 'button--selected': selected }">
-    <button class="button__label custom-shortcut__select" type="button" :aria-pressed="selected" @click="$emit('select')">
+    <button
+      class="button__label custom-shortcut__select"
+      type="button"
+      :title="label"
+      :aria-pressed="selected"
+      @click="$emit('select')"
+    >
       <AppIcon v-if="icon" :name="icon" />
       <img v-if="image" class="filter__avatar" :src="image" alt="">
-      <span>{{ label }}</span>
+      <span class="custom-shortcut__text">{{ label }}</span>
     </button>
     <button
       class="button__control custom-shortcut__remove"
@@ -31,6 +37,8 @@ defineEmits<{ select: []; remove: [] }>()
   align-items: stretch;
   gap: 0;
   padding: 0;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .custom-shortcut button {
@@ -48,7 +56,23 @@ defineEmits<{ select: []; remove: [] }>()
 }
 
 .custom-shortcut__select {
+  min-width: 0;
   padding: 0 0 0 $space-2;
+  text-align: left;
+}
+
+// Le libellé reste sur une ligne et se termine par des points de suspension s'il manque de place.
+.custom-shortcut__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// L'icône, l'avatar et l'action de suppression ne rétrécissent pas avec le libellé.
+.custom-shortcut__select > :not(.custom-shortcut__text),
+.custom-shortcut__remove {
+  flex-shrink: 0;
 }
 
 .custom-shortcut__remove {
