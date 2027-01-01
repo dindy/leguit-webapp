@@ -97,6 +97,42 @@ it('filters by start date across raw API pages and stops at the end of the perio
   expect(store.hasMore).toBe(false)
 })
 
+it('skips raw pages without a selected organizer', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2026, 11, 30, 12))
+  vi.mocked(fetchUpcomingEvents)
+    .mockResolvedValueOnce({
+      events: [{ ...noDetails, uuid: 'other', title: 'Autre', picture: null, organizerId: 'other' }],
+      total: 73,
+    })
+    .mockResolvedValueOnce({
+      events: [{ ...noDetails, uuid: 'wanted', title: 'Recherché', picture: null, organizerId: 'wanted' }],
+      total: 73,
+    })
+    .mockResolvedValueOnce({
+      events: [{ ...noDetails, uuid: 'last', title: 'Dernier', picture: null, organizerId: 'other' }],
+      total: 73,
+    })
+    .mockResolvedValueOnce({
+      events: [{ ...noDetails, uuid: 'final', title: 'Final', picture: null, organizerId: 'other' }],
+      total: 73,
+    })
+  setActivePinia(createPinia())
+  const store = useEventsStore()
+  store.selectOrganizers(['wanted'])
+  await vi.waitFor(() => expect(store.status).toBe('success'))
+
+  expect(store.events.map((event) => event.uuid)).toEqual(['wanted'])
+  expect(fetchUpcomingEvents).toHaveBeenCalledTimes(2)
+  expect(fetchUpcomingEvents).toHaveBeenNthCalledWith(2, expect.any(String), 2, expect.any(AbortSignal), undefined)
+  expect(store.hasMore).toBe(true)
+
+  await store.loadMore()
+  expect(fetchUpcomingEvents).toHaveBeenCalledTimes(4)
+  expect(store.events.map((event) => event.uuid)).toEqual(['wanted'])
+  expect(store.hasMore).toBe(false)
+})
+
 it('keeps old results and blocks their pagination when a new filter fails', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.mocked(fetchUpcomingEvents)

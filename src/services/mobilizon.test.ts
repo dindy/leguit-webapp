@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { EVENT_PAGE_SIZE, fetchUpcomingEvents } from './mobilizon'
+import { EVENT_PAGE_SIZE, fetchUpcomingEvents, searchOrganizers } from './mobilizon'
 
 const config = { eventCategories: [{ id: 'MUSIC', label: 'Musique' }] }
 
@@ -43,6 +43,7 @@ describe('fetchUpcomingEvents', () => {
           beginsOn: '2027-01-01T20:30:00Z', showStartTime: true, timezone: 'Europe/Paris',
           organizer: { name: 'Le Guit', avatarUrl: 'https://example.org/avatar.jpg' },
           category: 'Musique', tags: ['rock', 'concert'], address: 'Le Tube, Seignosse',
+          organizerId: 'leguit',
         },
         {
           uuid: 'second', title: 'Événement sans titre', picture: null,
@@ -120,5 +121,53 @@ describe('fetchUpcomingEvents', () => {
 
     await expect(fetchUpcomingEvents('2026-12-30T12:00:00Z', 1)).rejects.toThrow('sans catégories')
     await expect(fetchUpcomingEvents('2026-12-30T12:00:00Z', 1)).rejects.toThrow('date invalide')
+  })
+})
+
+describe('searchOrganizers', () => {
+  it('searches groups and builds local and federated handles', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      data: {
+        searchGroups: {
+          total: 2,
+          elements: [
+            {
+              preferredUsername: 'leguit', domain: null, name: ' Le Guit culturel ',
+              avatar: { url: 'https://example.org/avatar.jpg' },
+            },
+            {
+              preferredUsername: 'remote', domain: 'example.org', name: ' ',
+              avatar: null,
+            },
+            {
+              preferredUsername: null, domain: null, name: 'Invalide',
+              avatar: null,
+            },
+          ],
+        },
+      },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(searchOrganizers('  guit  ')).resolves.toEqual({
+      organizers: [
+        { id: 'leguit', name: 'Le Guit culturel', avatarUrl: 'https://example.org/avatar.jpg' },
+        { id: 'remote@example.org', name: 'remote@example.org', avatarUrl: null },
+      ],
+      total: 2,
+    })
+
+    const request = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(request.variables).toEqual({ term: 'guit', limit: 20 })
+    expect(request.query).toContain('searchGroups')
+    expect(request.query).toMatch(/preferredUsername\s+domain\s+name/)
+  })
+
+  it('rejects malformed organizer results', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      data: { searchGroups: { total: -1, elements: [] } },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
+
+    await expect(searchOrganizers('guit')).rejects.toThrow('sans liste d’organisateurs')
   })
 })

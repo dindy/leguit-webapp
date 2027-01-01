@@ -14,6 +14,8 @@ export interface EventPreview {
   category: string | null
   tags: string[]
   address: string | null
+  // Renseigné uniquement pour un événement publié par un groupe.
+  organizerId?: string
 }
 
 export interface EventPage {
@@ -42,11 +44,21 @@ export interface Category {
 
 export type SearchFilters = Partial<WhereArea> & { categoryOneOf?: string[] }
 
+export interface Organizer {
+  // Identifiant fédéré du groupe : « nom » ou « nom@domaine ».
+  id: string
+  name: string
+  avatarUrl: string | null
+}
+
+export const ORGANIZER_PAGE_SIZE = 20
+
 interface MobilizonActor {
   name: string | null
   preferredUsername: string | null
   avatar: { url: string | null } | null
   url?: string | null
+  domain?: string | null
 }
 
 interface MobilizonEvent {
@@ -124,7 +136,7 @@ const upcomingEventsQuery = gql`
         options { showStartTime timezone }
         category
         tags { title }
-        attributedTo { name preferredUsername avatar { url } }
+        attributedTo { name preferredUsername domain avatar { url } }
         organizerActor { name preferredUsername avatar { url } }
         physicalAddress { description street locality }
         picture {
@@ -139,6 +151,15 @@ const upcomingEventsQuery = gql`
 const categoriesQuery = gql`
   query FullConfig {
     config { eventCategories { id label } }
+  }
+`
+
+const organizersQuery = gql`
+  query SearchGroups($term: String, $limit: Int!) {
+    searchGroups(term: $term, limit: $limit) {
+      total
+      elements { preferredUsername domain name avatar { url } }
+    }
   }
 `
 
@@ -157,6 +178,12 @@ const eventDetailsQuery = gql`
     }
   }
 `
+
+function actorHandle(actor: MobilizonActor | null): string | undefined {
+  const username = actor?.preferredUsername?.trim()
+  if (!username) return undefined
+  return actor?.domain ? `${username}@${actor.domain}` : username
+}
 
 function getCategories(config: CategoriesResult['config']): Map<string, string> {
   if (!Array.isArray(config?.eventCategories)) {
@@ -203,6 +230,7 @@ function normalizeEvent(event: MobilizonEvent | null, categories: Map<string, st
       return title ? [title] : []
     }),
     address,
+    organizerId: actorHandle(event.attributedTo),
   }
 }
 
@@ -239,6 +267,31 @@ export async function fetchCategories(): Promise<Category[]> {
   const { data } = await client.query<CategoriesResult>({ query: categoriesQuery, fetchPolicy: 'no-cache' })
   return Array.from(getCategories(data?.config ?? null), ([id, name]) => ({ id, name }))
     .sort((first, second) => first.name.localeCompare(second.name, 'fr'))
+}
+
+// Sans terme, Mobilizon renvoie les premiers groupes connus de l'instance.
+export async function searchOrganizers(
+  term: string,
+  signal?: AbortSignal,
+): Promise<{ organizers: Organizer[]; total: number }> {
+  const { data } = await client.query<{
+    searchGroups: { total: number; elements: (MobilizonActor | null)[] } | null
+  }>({
+    query: organizersQuery,
+    variables: { term: term.trim(), limit: ORGANIZER_PAGE_SIZE },
+    fetchPolicy: 'no-cache',
+    context: { fetchOptions: { signal }, queryDeduplication: false },
+  })
+
+  if (!data?.searchGroups || !Array.isArray(data.searchGroups.elements)
+    || !Number.isInteger(data.searchGroups.total) || data.searchGroups.total < 0) {
+    throw new Error('Réponse Mobilizon sans liste d’organisateurs.')
+  }
+  const organizers = data.searchGroups.elements.flatMap((group) => {
+    const id = actorHandle(group)
+    return id ? [{ id, name: group?.name?.trim() || id, avatarUrl: group?.avatar?.url || null }] : []
+  })
+  return { organizers, total: data.searchGroups.total }
 }
 
 // Récupère une page chronologique et normalise les champs facultatifs de Mobilizon.

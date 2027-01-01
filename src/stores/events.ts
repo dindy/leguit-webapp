@@ -1,8 +1,13 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, type Ref } from 'vue'
 import { EVENT_PAGE_SIZE, fetchUpcomingEvents, type EventPreview, type SearchFilters } from '../services/mobilizon'
 import { getWhenRange, type WhenRange, type WhenSelection } from '../utils/when'
 import { DEFAULT_RADIUS, type WhereSelection } from '../utils/where'
+
+interface Search {
+  filters: SearchFilters | undefined
+  organizers: string[]
+}
 
 export const useEventsStore = defineStore('events', () => {
   const events = ref<EventPreview[]>([])
@@ -10,25 +15,28 @@ export const useEventsStore = defineStore('events', () => {
   const selectedWhen = ref<WhenSelection>('À venir')
   const selectedWhere = ref<WhereSelection>({ location: null, radius: DEFAULT_RADIUS })
   const selectedCategories = ref<string[]>([])
+  const selectedOrganizers = ref<string[]>([])
   const loadingMore = ref(false)
   const moreError = ref(false)
   const hasMore = ref(false)
   let range: WhenRange | undefined
-  let filters: SearchFilters | undefined
+  let search: Search | undefined
   let page = 0
   let generation = 0
   let controller: AbortController | undefined
 
-  // Mobilizon recherche les chevauchements et borne les fins : seule la date de début convient ici.
-  async function matchingPage(period: WhenRange, search: SearchFilters | undefined, firstPage: number, signal: AbortSignal) {
+  // Mobilizon recherche les chevauchements et borne les fins, et ne filtre pas par organisateur :
+  // la date de début et le groupe sont donc vérifiés ici, page après page.
+  async function matchingPage(period: WhenRange, { filters, organizers }: Search, firstPage: number, signal: AbortSignal) {
     let currentPage = firstPage
     const startTime = Date.parse(period.beginsOn)
     const endTime = period.before === null ? null : Date.parse(period.before)
     while (true) {
-      const result = await fetchUpcomingEvents(period.beginsOn, currentPage, signal, search)
+      const result = await fetchUpcomingEvents(period.beginsOn, currentPage, signal, filters)
       signal.throwIfAborted()
       const matching = result.events.filter((event) => {
         if (!event.beginsOn) return false
+        if (organizers.length && !(event.organizerId && organizers.includes(event.organizerId))) return false
         const start = Date.parse(event.beginsOn)
         return start >= startTime && (endTime === null || start < endTime)
       })
@@ -51,15 +59,16 @@ export const useEventsStore = defineStore('events', () => {
     const nextFilters = location || categories.length
       ? { ...(location && { location, radius }), ...(categories.length && { categoryOneOf: [...categories] }) }
       : undefined
+    const nextSearch: Search = { filters: nextFilters, organizers: selectedOrganizers.value }
     loadingMore.value = false
     moreError.value = false
     status.value = 'loading'
     try {
-      const result = await matchingPage(nextRange, nextFilters, 1, activeController.signal)
+      const result = await matchingPage(nextRange, nextSearch, 1, activeController.signal)
       if (request !== generation) return
       events.value = result.events
       range = nextRange
-      filters = nextFilters
+      search = nextSearch
       page = result.page
       hasMore.value = result.hasMore
       status.value = 'success'
@@ -83,20 +92,24 @@ export const useEventsStore = defineStore('events', () => {
       || (selection.location && selection.radius !== previous.radius)) void loadEvents()
   }
 
-  function selectCategories(ids: string[]) {
-    const previous = selectedCategories.value
-    selectedCategories.value = ids
+  // Recharge seulement si l'ensemble des valeurs change.
+  function selectValues(target: Ref<string[]>, ids: string[]) {
+    const previous = target.value
+    target.value = ids
     if (ids.length !== previous.length || ids.some((id) => !previous.includes(id))) void loadEvents()
   }
 
+  const selectCategories = (ids: string[]) => selectValues(selectedCategories, ids)
+  const selectOrganizers = (ids: string[]) => selectValues(selectedOrganizers, ids)
+
   async function loadMore() {
-    if (status.value !== 'success' || loadingMore.value || !hasMore.value || !range || !controller) return
+    if (status.value !== 'success' || loadingMore.value || !hasMore.value || !range || !search || !controller) return
 
     const request = generation
     loadingMore.value = true
     moreError.value = false
     try {
-      const result = await matchingPage(range, filters, page + 1, controller.signal)
+      const result = await matchingPage(range, search, page + 1, controller.signal)
       if (request !== generation) return
       const knownIds = new Set(events.value.map((event) => event.uuid))
       const newEvents = result.events.filter((event) => {
@@ -117,7 +130,8 @@ export const useEventsStore = defineStore('events', () => {
   }
 
   return {
-    events, status, selectedWhen, selectedWhere, selectedCategories, loadingMore, moreError, hasMore,
-    loadEvents, selectWhen, selectWhere, selectCategories, loadMore,
+    events, status, selectedWhen, selectedWhere, selectedCategories, selectedOrganizers,
+    loadingMore, moreError, hasMore,
+    loadEvents, selectWhen, selectWhere, selectCategories, selectOrganizers, loadMore,
   }
 })

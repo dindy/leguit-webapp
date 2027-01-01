@@ -163,6 +163,31 @@ onBeforeUnmount(() => closeFilter(false))
   margin-top: $space-8;
 }
 
+// Résultats sélectionnables des onglets de recherche.
+.filter__dialog :deep(.filter__message:empty) {
+  margin: 0;
+}
+
+.filter__dialog :deep(.filter__options) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+  margin-top: $space-6;
+}
+
+.filter__dialog :deep(.filter__option) {
+  min-height: $button-round-size;
+  text-align: left;
+}
+
+.filter__dialog :deep(.filter__avatar) {
+  width: $space-6;
+  height: $space-6;
+  border-radius: 50%;
+  background: var(--color-surface-clear);
+  object-fit: contain;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .filter__caret :deep(.app-icon) {
     transition: none;

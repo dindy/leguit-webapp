@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AppIcon from './AppIcon.vue'
 
-defineProps<{ label: string; icon?: 'calendar' | 'marker'; selected: boolean }>()
+defineProps<{ label: string; icon?: 'calendar' | 'marker'; image?: string | null; selected: boolean }>()
 defineEmits<{ select: []; remove: [] }>()
 </script>
 
@@ -9,6 +9,7 @@ defineEmits<{ select: []; remove: [] }>()
   <span class="button button--select custom-shortcut" :class="{ 'button--selected': selected }">
     <button class="button__label custom-shortcut__select" type="button" :aria-pressed="selected" @click="$emit('select')">
       <AppIcon v-if="icon" :name="icon" />
+      <img v-if="image" class="filter__avatar" :src="image" alt="">
       <span>{{ label }}</span>
     </button>
     <button

@@ -4,7 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
 import { routes } from './router'
-import { fetchEventDetails, fetchUpcomingEvents } from './services/mobilizon'
+import { fetchEventDetails, fetchUpcomingEvents, searchOrganizers } from './services/mobilizon'
 
 // Vérifie la navigation et le menu sans dépendre de l'API Mobilizon.
 vi.mock('./services/mobilizon', () => ({
@@ -15,6 +15,10 @@ vi.mock('./services/mobilizon', () => ({
     { id: 'MUSIC', name: 'Musique' },
     { id: 'THEATRE', name: 'Théâtre' },
   ]),
+  searchOrganizers: vi.fn().mockResolvedValue({
+    organizers: [{ id: 'circus', name: 'Le Circus', avatarUrl: null }],
+    total: 1,
+  }),
 }))
 
 beforeEach(() => localStorage.clear())
@@ -383,6 +387,45 @@ describe('navigation', () => {
     expect(lastFilters()).toBeUndefined()
     // Le raccourci reste disponible après la désélection.
     expect(wrapper.find('button[aria-label="Supprimer le raccourci Musique"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('filters events by organizer and keeps a removable shortcut', async () => {
+    vi.useFakeTimers()
+    vi.mocked(searchOrganizers).mockClear()
+    const preview = (uuid: string, title: string, organizerId: string) => ({
+      uuid, title, organizerId, picture: null, beginsOn: '2099-01-01T00:00:00Z', showStartTime: false,
+      timezone: null, organizer: null, category: null, tags: [], address: null,
+    })
+    const page = { events: [preview('a', 'Cirque', 'circus'), preview('b', 'Autre', 'other')], total: 2 }
+    vi.mocked(fetchUpcomingEvents).mockResolvedValueOnce(page).mockResolvedValueOnce(page)
+    const { wrapper } = await mountApp()
+    await flushPromises()
+    const dialog = wrapper.get('#what-dialog').element as HTMLDialogElement
+    dialog.showModal = () => dialog.setAttribute('open', '')
+    dialog.close = () => dialog.removeAttribute('open')
+    await wrapper.get('button[aria-label="Quoi ? : Tout"]').trigger('click')
+    await flushPromises()
+
+    const organizerTab = wrapper.findAll('#what-dialog [role="tab"]')[1]
+    await organizerTab.trigger('click')
+    expect(searchOrganizers).not.toHaveBeenCalled()
+    await wrapper.get('#organizer-search').setValue('C')
+    vi.advanceTimersByTime(250)
+    expect(searchOrganizers).not.toHaveBeenCalled()
+    await wrapper.get('#organizer-search').setValue('Ci')
+    vi.advanceTimersByTime(250)
+    await flushPromises()
+    await wrapper.get('#what-panel-organizers .filter__option').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('main article')).toHaveLength(1)
+    expect(wrapper.get('main article').text()).toContain('Cirque')
+    expect(wrapper.find('button[aria-label="Quoi ? : Le Circus"]').exists()).toBe(true)
+
+    await wrapper.get('button[aria-label="Supprimer le raccourci Le Circus"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('button[aria-label="Quoi ? : Tout"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Supprimer le raccourci Le Circus"]').exists()).toBe(false)
     wrapper.unmount()
   })
 

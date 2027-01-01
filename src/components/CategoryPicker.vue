@@ -54,12 +54,12 @@ watch(() => props.active, (active) => {
       <button class="button button--shortcut" type="button" @click="load">Réessayer</button>
     </div>
     <template v-else-if="status === 'success'">
-      <p class="category-picker__message" role="status">{{ matches.length ? '' : 'Aucune catégorie trouvée.' }}</p>
-      <div class="category-picker__list" role="group" aria-label="Catégories">
+      <p class="filter__message" role="status">{{ matches.length ? '' : 'Aucune catégorie trouvée.' }}</p>
+      <div class="filter__options" role="group" aria-label="Catégories">
         <button
           v-for="category in matches"
           :key="category.id"
-          class="button button--shortcut category-picker__option"
+          class="button button--shortcut filter__option category-picker__option"
           :class="{ 'button--selected': selected.includes(category.id) }"
           type="button"
           :aria-pressed="selected.includes(category.id)"
@@ -77,21 +77,5 @@ watch(() => props.active, (active) => {
 
 .category-picker {
   margin-top: $space-6;
-}
-
-.category-picker__message:empty {
-  margin: 0;
-}
-
-.category-picker__list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: $space-2;
-  margin-top: $space-6;
-}
-
-.category-picker__option {
-  min-height: $button-round-size;
-  text-align: left;
 }
 </style>

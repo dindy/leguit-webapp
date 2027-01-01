@@ -1,37 +1,62 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import type { Category } from '../services/mobilizon'
+import type { Category, Organizer } from '../services/mobilizon'
 import { useCategoryShortcutsStore } from '../stores/categoryShortcuts'
 import { useEventsStore } from '../stores/events'
+import { useOrganizerShortcutsStore } from '../stores/organizerShortcuts'
 import CategoryPicker from './CategoryPicker.vue'
 import CustomShortcut from './CustomShortcut.vue'
 import FilterDrawer from './FilterDrawer.vue'
+import OrganizerPicker from './OrganizerPicker.vue'
 
 const eventsStore = useEventsStore()
-const shortcutsStore = useCategoryShortcutsStore()
+const categoryStore = useCategoryShortcutsStore()
+const organizerStore = useOrganizerShortcutsStore()
 const isOpen = ref(false)
 const shortcutGroup = ref<HTMLElement | null>(null)
-const label = computed(() => eventsStore.selectedCategories
-  .flatMap((id) => shortcutsStore.shortcuts.find((category) => category.id === id)?.name ?? [])
+const shortcuts = computed(() => [
+  ...categoryStore.shortcuts.map((category) => ({
+    key: `category-${category.id}`,
+    name: category.name,
+    image: null,
+    selected: eventsStore.selectedCategories.includes(category.id),
+    select: () => toggleCategory(category),
+    remove: () => categoryStore.remove(category),
+  })),
+  ...organizerStore.shortcuts.map((organizer) => ({
+    key: `organizer-${organizer.id}`,
+    name: organizer.name,
+    image: organizer.avatarUrl,
+    selected: eventsStore.selectedOrganizers.includes(organizer.id),
+    select: () => toggleOrganizer(organizer),
+    remove: () => organizerStore.remove(organizer),
+  })),
+])
+const label = computed(() => shortcuts.value
+  .filter((shortcut) => shortcut.selected)
+  .map((shortcut) => shortcut.name)
   .join(', ') || 'Tout')
 
-function toggle(category: Category) {
-  const selected = eventsStore.selectedCategories
-  if (selected.includes(category.id)) {
-    eventsStore.selectCategories(selected.filter((id) => id !== category.id))
-  } else {
-    shortcutsStore.add(category)
-    eventsStore.selectCategories([...selected, category.id])
-  }
+const toggled = (ids: string[], id: string) =>
+  ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]
+
+function toggleCategory(category: Category) {
+  categoryStore.add(category)
+  eventsStore.selectCategories(toggled(eventsStore.selectedCategories, category.id))
 }
 
-async function removeShortcut(category: Category, index: number) {
-  if (eventsStore.selectedCategories.includes(category.id)) toggle(category)
-  shortcutsStore.remove(category)
+function toggleOrganizer(organizer: Organizer) {
+  organizerStore.add(organizer)
+  eventsStore.selectOrganizers(toggled(eventsStore.selectedOrganizers, organizer.id))
+}
+
+async function removeShortcut(shortcut: (typeof shortcuts.value)[number], index: number) {
+  if (shortcut.selected) shortcut.select()
+  shortcut.remove()
   await nextTick()
   // Le bouton supprimé avait le focus : on le déplace sur le raccourci voisin.
   const buttons = shortcutGroup.value?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')
-  buttons?.[Math.min(1 + index, buttons.length - 1)]?.focus()
+  buttons?.[Math.min(2 + index, buttons.length - 1)]?.focus()
 }
 
 const tabs = [
@@ -60,7 +85,7 @@ function move(event: KeyboardEvent) {
 <template>
   <div class="what-filter">
     <FilterDrawer id="what" title="Quoi ?" icon="search" :label="label" @open="isOpen = true" @close="isOpen = false">
-      <div ref="shortcutGroup" class="filter__shortcuts" role="group" aria-label="Raccourcis de catégorie">
+      <div ref="shortcutGroup" class="filter__shortcuts" role="group" aria-label="Raccourcis Quoi ?">
         <button
           class="button button--shortcut what-filter__shortcut"
           :class="{ 'button--selected': !eventsStore.selectedCategories.length }"
@@ -70,12 +95,22 @@ function move(event: KeyboardEvent) {
         >
           Toutes les catégories
         </button>
+        <button
+          class="button button--shortcut what-filter__shortcut"
+          :class="{ 'button--selected': !eventsStore.selectedOrganizers.length }"
+          :aria-pressed="!eventsStore.selectedOrganizers.length"
+          type="button"
+          @click="eventsStore.selectOrganizers([])"
+        >
+          Tous les organisateurs
+        </button>
         <CustomShortcut
-          v-for="(shortcut, index) in shortcutsStore.shortcuts"
-          :key="shortcut.id"
+          v-for="(shortcut, index) in shortcuts"
+          :key="shortcut.key"
           :label="shortcut.name"
-          :selected="eventsStore.selectedCategories.includes(shortcut.id)"
-          @select="toggle(shortcut)"
+          :image="shortcut.image"
+          :selected="shortcut.selected"
+          @select="shortcut.select()"
           @remove="removeShortcut(shortcut, index)"
         />
       </div>
@@ -106,9 +141,15 @@ function move(event: KeyboardEvent) {
       >
         <CategoryPicker
           v-if="tab.id === 'categories'"
-          :active="isOpen"
+          :active="isOpen && selected === index"
           :selected="eventsStore.selectedCategories"
-          @toggle="toggle"
+          @toggle="toggleCategory"
+        />
+        <OrganizerPicker
+          v-else-if="tab.id === 'organizers'"
+          :active="isOpen && selected === index"
+          :selected="eventsStore.selectedOrganizers"
+          @toggle="toggleOrganizer"
         />
       </div>
     </FilterDrawer>
