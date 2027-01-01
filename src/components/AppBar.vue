@@ -326,6 +326,22 @@ a:focus-visible {
     align-items: flex-start;
     gap: $space-4;
     padding: $space-8 $space-4 0;
+    flex-wrap: nowrap;
+  }
+
+  // Tout reste sur une ligne : « Quoi ? » se réduit en premier, les raccourcis jamais.
+  .app-controls > :not(.desktop-shortcuts) {
+    min-width: 0;
+  }
+
+  .app-controls > .what-filter {
+    flex-shrink: 100;
+    min-width: 7rem;
+  }
+
+  .desktop-shortcuts {
+    flex: none;
+    white-space: nowrap;
   }
 }
 </style>

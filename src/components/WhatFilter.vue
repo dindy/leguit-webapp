@@ -195,12 +195,10 @@ function move(event: KeyboardEvent) {
   gap: $space-2;
 }
 
-// Plusieurs critères ne doivent pas élargir indéfiniment le déclencheur.
-.what-filter :deep(.filter__trigger .filter__trigger-label) {
-  max-width: 8rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+// Le déclencheur grandit avec son libellé, dans la limite de la largeur de sa ligne.
+.what-filter {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .what-filter__shortcut {

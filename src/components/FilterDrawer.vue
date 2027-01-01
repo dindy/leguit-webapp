@@ -129,6 +129,27 @@ onBeforeUnmount(() => closeFilter(false))
 @use '../styles/typography' as text;
 @use '../styles/drawer';
 
+// Quand la place manque, seul le libellé du déclencheur est tronqué.
+.filter__trigger {
+  max-width: 100%;
+}
+
+.filter__trigger .button__label,
+.filter__trigger-label {
+  min-width: 0;
+}
+
+.filter__trigger-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter__trigger .button__label > :deep(.app-icon),
+.filter__trigger .button__control {
+  flex-shrink: 0;
+}
+
 .filter__caret :deep(.app-icon) {
   width: 0.5rem;
   height: 0.5rem;
