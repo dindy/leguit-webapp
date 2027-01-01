@@ -4,6 +4,8 @@ import { EVENT_PAGE_SIZE, fetchUpcomingEvents, type EventPreview, type SearchFil
 import { getWhenRange, type WhenRange, type WhenSelection } from '../utils/when'
 import { DEFAULT_RADIUS, type WhereSelection } from '../utils/where'
 
+export type EventsScope = 'home' | 'recommendations'
+
 interface Search {
   filters: SearchFilters | undefined
   organizers: string[]
@@ -20,6 +22,7 @@ export const useEventsStore = defineStore('events', () => {
   const loadingMore = ref(false)
   const moreError = ref(false)
   const hasMore = ref(false)
+  let scope: EventsScope = 'home'
   let range: WhenRange | undefined
   let search: Search | undefined
   let page = 0
@@ -49,7 +52,8 @@ export const useEventsStore = defineStore('events', () => {
     }
   }
 
-  async function loadEvents() {
+  async function loadEvents(nextScope: EventsScope = scope) {
+    scope = nextScope
     controller?.abort()
     const activeController = new AbortController()
     controller = activeController
@@ -58,18 +62,25 @@ export const useEventsStore = defineStore('events', () => {
     const { location, radius } = selectedWhere.value
     const categories = selectedCategories.value
     const text = selectedText.value.trim()
-    const nextFilters = location || categories.length || text
+    const nextFilters = scope === 'home' && (location || categories.length || text)
       ? {
           ...(location && { location, radius }),
           ...(categories.length && { categoryOneOf: [...categories] }),
           ...(text && { term: text }),
         }
       : undefined
-    const nextSearch: Search = { filters: nextFilters, organizers: selectedOrganizers.value }
+    const groupId = import.meta.env.VITE_MOBILIZON_GROUP_ID?.trim()
+    const nextSearch: Search = {
+      filters: nextFilters,
+      organizers: scope === 'recommendations' ? (groupId ? [groupId] : []) : selectedOrganizers.value,
+    }
     loadingMore.value = false
     moreError.value = false
     status.value = 'loading'
     try {
+      if (scope === 'recommendations' && !groupId) {
+        throw new Error('VITE_MOBILIZON_GROUP_ID n’est pas configuré.')
+      }
       const result = await matchingPage(nextRange, nextSearch, 1, activeController.signal)
       if (request !== generation) return
       events.value = result.events
@@ -80,7 +91,9 @@ export const useEventsStore = defineStore('events', () => {
       status.value = 'success'
     } catch (error) {
       if (request !== generation) return
-      console.error('Impossible de charger les événements Mobilizon.', error)
+      console.error(scope === 'recommendations'
+        ? 'Impossible de charger la sélection du Guit.'
+        : 'Impossible de charger les événements Mobilizon.', error)
       status.value = 'error'
     }
   }

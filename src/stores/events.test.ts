@@ -149,6 +149,34 @@ it('applies trimmed text searches and reloads when the field changes', async () 
     expect.any(String), 1, expect.any(AbortSignal), undefined)
 })
 
+it('loads only the configured group in the recommendations scope', async () => {
+  const groupId = import.meta.env.VITE_MOBILIZON_GROUP_ID
+  vi.mocked(fetchUpcomingEvents).mockResolvedValue({
+    events: [
+      { ...noDetails, uuid: 'selected', title: 'Sélectionné', picture: null, organizerId: groupId },
+      { ...noDetails, uuid: 'other', title: 'Autre', picture: null, organizerId: 'other' },
+    ],
+    total: 2,
+  })
+  setActivePinia(createPinia())
+  const store = useEventsStore()
+  store.selectedCategories = ['MUSIC']
+  store.selectedOrganizers = ['other']
+  store.selectedText = 'concert'
+  store.selectedWhere = { location: 'u4pruy', radius: 20 }
+
+  await store.loadEvents('recommendations')
+  expect(fetchUpcomingEvents).toHaveBeenLastCalledWith(
+    expect.any(String), 1, expect.any(AbortSignal), undefined)
+  expect(store.events.map((event) => event.uuid)).toEqual(['selected'])
+
+  store.selectWhen('Demain')
+  await vi.waitFor(() => expect(store.status).toBe('success'))
+  expect(fetchUpcomingEvents).toHaveBeenLastCalledWith(
+    expect.any(String), 1, expect.any(AbortSignal), undefined)
+  expect(store.events).toEqual([])
+})
+
 it('keeps old results and blocks their pagination when a new filter fails', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.mocked(fetchUpcomingEvents)

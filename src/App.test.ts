@@ -295,8 +295,23 @@ describe('navigation', () => {
   })
 
   it('opens a view directly and displays an unknown route explicitly', async () => {
+    const groupId = import.meta.env.VITE_MOBILIZON_GROUP_ID
+    vi.mocked(fetchUpcomingEvents).mockResolvedValueOnce({
+      events: [{
+        uuid: 'selection', title: 'Choix du Guit', organizerId: groupId, picture: null,
+        beginsOn: '2099-01-01T00:00:00Z', showStartTime: false, timezone: null,
+        organizer: null, category: null, tags: [], address: null,
+      }],
+      total: 1,
+    })
     const { wrapper } = await mountApp('/selection')
+    await flushPromises()
     expect(wrapper.get('h1').text()).toBe('Sélection du Guit')
+    expect(wrapper.get('main article').text()).toContain('Choix du Guit')
+    expect(wrapper.find('button[aria-label="Où ? : Partout"]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-label="Quoi ? : Tout"]').exists()).toBe(false)
+    expect(wrapper.find('#when-dialog .when-filter__shortcuts').exists()).toBe(true)
+    expect(wrapper.find('#when-dialog .when-filter__calendar').exists()).toBe(true)
     wrapper.unmount()
 
     const notFound = await mountApp('/inconnu')
@@ -601,7 +616,8 @@ describe('navigation', () => {
     expect(wrapper.get('main [role="status"]').text()).toContain('Aucun événement')
     await router.push('/selection')
     await flushPromises()
-    expect(wrapper.find('.when-filter__shortcuts').exists()).toBe(false)
+    expect(wrapper.find('.when-filter__shortcuts').exists()).toBe(true)
+    expect(wrapper.find('.when-filter__calendar').exists()).toBe(true)
     wrapper.unmount()
   })
 

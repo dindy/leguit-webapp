@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { useRoute } from 'vue-router'
 import { useEventsStore } from '../stores/events'
 import { getDaysKey, useWhenShortcutsStore } from '../stores/whenShortcuts'
 import { getDaysLabel, getWhenLabel, matchShortcut, toDayKey, whenShortcuts, type WhenDays } from '../utils/when'
@@ -8,10 +7,9 @@ import CustomShortcut from './CustomShortcut.vue'
 import FilterDrawer from './FilterDrawer.vue'
 import WhenCalendar from './WhenCalendar.vue'
 
-const route = useRoute()
 const eventsStore = useEventsStore()
 const today = ref(new Date())
-const label = computed(() => route.name === 'home' ? getWhenLabel(eventsStore.selectedWhen, today.value) : 'À venir')
+const label = computed(() => getWhenLabel(eventsStore.selectedWhen, today.value))
 const shortcutsStore = useWhenShortcutsStore()
 // Un seul raccourci est mis en évidence, le personnalisé s'il correspond exactement aux dates.
 const activeCustom = computed(() => {
@@ -45,7 +43,7 @@ function prepareFilter() {
 <template>
   <div class="when-filter">
     <FilterDrawer id="when" title="Quand ?" icon="calendar" :label="label" @open="prepareFilter">
-      <div v-if="route.name === 'home'" ref="shortcutGroup" class="filter__shortcuts when-filter__shortcuts" role="group" aria-label="Raccourcis de date">
+      <div ref="shortcutGroup" class="filter__shortcuts when-filter__shortcuts" role="group" aria-label="Raccourcis de date">
         <button
           v-for="shortcut in whenShortcuts"
           :key="shortcut"
@@ -67,7 +65,7 @@ function prepareFilter() {
           @remove="removeShortcut(shortcut, index)"
         />
       </div>
-      <WhenCalendar v-if="route.name === 'home'" class="when-filter__calendar" :today="today" />
+      <WhenCalendar class="when-filter__calendar" :today="today" />
     </FilterDrawer>
   </div>
 </template>
