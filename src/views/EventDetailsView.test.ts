@@ -137,6 +137,39 @@ describe('EventDetailsView', () => {
     wrapper.unmount()
   })
 
+  it('uses cached favorite details when the network is unavailable', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    localStorage.setItem('leguit:favorites', JSON.stringify([event]))
+    localStorage.setItem('leguit:favorite-details', JSON.stringify([event]))
+    vi.mocked(fetchEventDetails).mockRejectedValueOnce(new Error('Hors connexion'))
+    const { wrapper } = await mountDetails()
+    await flushPromises()
+
+    expect(wrapper.get('h1').text()).toBe('Concert')
+    expect(wrapper.get('.event-details__description strong').text()).toBe('à tous')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows the favorite preview when full details were never cached', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const preview = {
+      uuid: event.uuid, title: event.title, picture: event.picture, beginsOn: event.beginsOn,
+      showStartTime: event.showStartTime, timezone: event.timezone, organizer: event.organizer,
+      category: event.category, tags: event.tags, address: event.address,
+    }
+    localStorage.setItem('leguit:favorites', JSON.stringify([preview]))
+    vi.mocked(fetchEventDetails).mockRejectedValueOnce(new Error('Hors connexion'))
+    const { wrapper } = await mountDetails()
+    await flushPromises()
+
+    expect(wrapper.get('h1').text()).toBe('Concert')
+    expect(wrapper.get('.event-details__favorite').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.find('.event-details__description').exists()).toBe(false)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('links to an address search when coordinates are absent', async () => {
     vi.mocked(fetchEventDetails).mockResolvedValueOnce({ ...event, coordinates: null })
     const { wrapper } = await mountDetails()

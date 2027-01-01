@@ -1,9 +1,11 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, expect, it } from 'vitest'
-import type { EventPreview } from '../services/mobilizon'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { fetchEventDetails, type EventDetails, type EventPreview } from '../services/mobilizon'
 import AppIcon from './AppIcon.vue'
 import EventCard from './EventCard.vue'
+
+vi.mock('../services/mobilizon', () => ({ fetchEventDetails: vi.fn() }))
 
 // Vérifie les informations visibles et le contrôle des favoris.
 const event: EventPreview = {
@@ -22,6 +24,7 @@ const event: EventPreview = {
 beforeEach(() => {
   localStorage.clear()
   setActivePinia(createPinia())
+  vi.mocked(fetchEventDetails).mockReset()
 })
 
 it('renders available event details and the favorite control', () => {
@@ -43,12 +46,28 @@ it('renders available event details and the favorite control', () => {
 })
 
 it('toggles a favorite without navigating to the event', async () => {
+  const details: EventDetails = {
+    ...event,
+    endsOn: null,
+    showEndTime: false,
+    description: 'Description',
+    coordinates: null,
+    eventUrl: null,
+    organizerUrl: null,
+    websiteUrl: null,
+    ticketUrl: null,
+    priceUrls: [],
+  }
+  vi.mocked(fetchEventDetails).mockResolvedValueOnce(details)
   const wrapper = mount(EventCard, { props: { event } })
   const button = wrapper.get('button')
   expect(button.attributes('aria-label')).toBe('Ajouter aux favoris')
   await button.trigger('click')
   expect(button.attributes('aria-pressed')).toBe('true')
   expect(button.attributes('aria-label')).toBe('Retirer des favoris')
+  await flushPromises()
+  expect(fetchEventDetails).toHaveBeenCalledWith(event.uuid)
+  expect(JSON.parse(localStorage.getItem('leguit:favorite-details') ?? '[]')).toEqual([details])
   await button.trigger('click')
   expect(button.attributes('aria-pressed')).toBe('false')
 })

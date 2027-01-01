@@ -199,7 +199,7 @@ Installez les dépendances avec `npm ci`, puis lancez `npm run dev`. Pour vérif
 
 Après une première visite en ligne, l'interface, ses polices et ses ressources sont accessibles hors connexion. Les images consultées sont également mises en cache, dans la limite de 150 images. Le navigateur peut supprimer ce cache lorsque son quota de stockage est atteint.
 
-L'accueil charge les événements à venir par pages de 24 depuis l'API Mobilizon configurée par `VITE_MOBILIZON_API_URL`, au fur et à mesure du défilement. Les données des événements et leur expiration ne sont pas encore prises en charge hors connexion.
+L'accueil charge les événements à venir par pages de 24 depuis l'API Mobilizon configurée par `VITE_MOBILIZON_API_URL`, au fur et à mesure du défilement. Les favoris sont disponibles hors connexion : leurs aperçus sont conservés localement, ainsi que le détail complet des événements déjà consultés. Les images déjà chargées restent dans le cache de la PWA.
 
 Les cartes affichent les informations disponibles : illustration, organisateur, date, catégorie, tags et adresse. Elles donnent accès au détail de l'événement ; leur étoile reste désactivée tant que les favoris ne sont pas implémentés.
 

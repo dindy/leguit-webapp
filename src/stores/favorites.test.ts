@@ -8,6 +8,7 @@ const event: EventPreview = {
   showStartTime: true, timezone: 'Europe/Paris', organizer: null, category: null, tags: [], address: null,
 }
 const key = 'leguit:favorites'
+const detailsKey = 'leguit:favorite-details'
 let pinia: ReturnType<typeof createPinia>
 
 beforeEach(() => {
@@ -31,6 +32,7 @@ it('persists only the event preview and restores or removes it', () => {
   expect(store.isFavorite(event.uuid)).toBe(true)
   expect(store.confirmation?.action).toBe('added')
   expect(JSON.parse(localStorage.getItem(key) ?? 'null')).toEqual([event])
+  expect(JSON.parse(localStorage.getItem(detailsKey) ?? 'null')).toEqual([details])
 
   const anotherPinia = createPinia()
   const restored = useFavoritesStore(anotherPinia)
@@ -39,6 +41,7 @@ it('persists only the event preview and restores or removes it', () => {
   expect(restored.isFavorite(event.uuid)).toBe(false)
   expect(restored.confirmation?.action).toBe('removed')
   expect(JSON.parse(localStorage.getItem(key) ?? 'null')).toEqual([])
+  expect(JSON.parse(localStorage.getItem(detailsKey) ?? 'null')).toEqual([])
   disposePinia(anotherPinia)
 })
 
@@ -75,4 +78,17 @@ it('synchronizes changes from another tab and reads the latest data before writi
   store.toggleFavorite(event)
   expect(store.events).toEqual([second])
   expect(JSON.parse(localStorage.getItem(key) ?? 'null')).toEqual([second])
+})
+
+it('falls back to a favorite preview when full details are unavailable', () => {
+  localStorage.setItem(key, JSON.stringify([event]))
+  const store = useFavoritesStore()
+
+  expect(store.detailFor(event.uuid)).toMatchObject({
+    uuid: event.uuid,
+    title: event.title,
+    description: null,
+    coordinates: null,
+  })
+  expect(store.detailFor('missing')).toBeNull()
 })

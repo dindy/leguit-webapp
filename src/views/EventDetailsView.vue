@@ -6,9 +6,11 @@ import AppIcon from '../components/AppIcon.vue'
 import EventMap from '../components/EventMap.vue'
 import FavoriteButton from '../components/FavoriteButton.vue'
 import { fetchEventDetails, type EventDetails } from '../services/mobilizon'
+import { useFavoritesStore } from '../stores/favorites'
 import { formatEventDetailsDate } from '../utils/eventDate'
 
 const route = useRoute()
+const favorites = useFavoritesStore()
 const event = ref<EventDetails | null>(null)
 const status = ref<'loading' | 'success' | 'not-found' | 'error'>('loading')
 const retry = ref(0)
@@ -21,9 +23,17 @@ watch([() => route.params.uuid, retry], async ([uuid], _previous, onCleanup) => 
   status.value = 'loading'
   try {
     if (typeof uuid !== 'string' || !uuid) throw new Error('Identifiant d’événement manquant.')
-    const result = await fetchEventDetails(uuid)
+    let result: EventDetails | null
+    try {
+      result = await fetchEventDetails(uuid)
+    } catch (error) {
+      const cached = favorites.detailFor(uuid)
+      if (!cached) throw error
+      result = cached
+    }
     if (!current) return
     event.value = result
+    if (result) favorites.cacheDetails(result)
     status.value = result ? 'success' : 'not-found'
   } catch (error) {
     if (!current) return

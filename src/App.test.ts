@@ -21,7 +21,10 @@ vi.mock('./services/mobilizon', () => ({
   }),
 }))
 
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  localStorage.clear()
+  vi.mocked(fetchEventDetails).mockReset()
+})
 afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
@@ -164,10 +167,11 @@ describe('navigation', () => {
     }
     const earlier = { ...preview, uuid: 'earlier', title: 'Rencontre', beginsOn: '2028-01-01T20:00:00Z' }
     vi.mocked(fetchUpcomingEvents).mockResolvedValueOnce({ events: [preview, earlier], total: 2 })
-    vi.mocked(fetchEventDetails).mockResolvedValueOnce({
-      ...earlier, endsOn: null, showEndTime: false, description: null, coordinates: null,
+    vi.mocked(fetchEventDetails).mockImplementation(async (uuid) => ({
+      ...(uuid === 'earlier' ? earlier : preview),
+      endsOn: null, showEndTime: false, description: null, coordinates: null,
       eventUrl: null, organizerUrl: null, websiteUrl: null, ticketUrl: null, priceUrls: [],
-    })
+    }))
     const { router, wrapper } = await mountApp()
     await flushPromises()
     for (const button of wrapper.findAll('.event-card__favorite')) await button.trigger('click')

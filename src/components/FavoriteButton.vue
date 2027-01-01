@@ -1,12 +1,30 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { EventPreview } from '../services/mobilizon'
+import { fetchEventDetails, type EventPreview } from '../services/mobilizon'
 import { useFavoritesStore } from '../stores/favorites'
 import AppIcon from './AppIcon.vue'
 
 const props = defineProps<{ event: EventPreview }>()
 const favorites = useFavoritesStore()
 const selected = computed(() => favorites.isFavorite(props.event.uuid))
+
+async function cacheFavoriteDetails() {
+  const uuid = props.event.uuid
+  if (!favorites.isFavorite(uuid) || 'endsOn' in props.event) return
+  try {
+    const details = await fetchEventDetails(uuid)
+    if (details && favorites.isFavorite(uuid)) favorites.cacheDetails(details)
+  } catch (error) {
+    // L'aperçu favori reste disponible ; la fiche pourra retenter le chargement complet.
+    console.warn('Impossible de préparer le favori hors connexion.', error)
+  }
+}
+
+function toggle() {
+  const adding = !selected.value
+  favorites.toggleFavorite(props.event)
+  if (adding) void cacheFavoriteDetails()
+}
 </script>
 
 <template>
@@ -15,7 +33,7 @@ const selected = computed(() => favorites.isFavorite(props.event.uuid))
     type="button"
     :aria-pressed="selected"
     :aria-label="selected ? 'Retirer des favoris' : 'Ajouter aux favoris'"
-    @click="favorites.toggleFavorite(event)"
+    @click="toggle"
   >
     <AppIcon class="favorite-button__icon" name="star" />
   </button>
