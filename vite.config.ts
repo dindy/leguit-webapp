@@ -26,6 +26,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,webmanifest}'],
+        navigateFallback: 'index.html',
         // Les images sont mises en cache à la demande avec un nombre d'entrées limité.
         runtimeCaching: [
           {
