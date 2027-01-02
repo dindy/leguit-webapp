@@ -22,6 +22,8 @@ export const useEventsStore = defineStore('events', () => {
   const loadingMore = ref(false)
   const moreError = ref(false)
   const hasMore = ref(false)
+  // Nombre de chargements réussis, utilisé pour proposer l'installation.
+  const completedLoads = ref(0)
   let scope: EventsScope = 'home'
   let range: WhenRange | undefined
   let search: Search | undefined
@@ -89,6 +91,7 @@ export const useEventsStore = defineStore('events', () => {
       page = result.page
       hasMore.value = result.hasMore
       status.value = 'success'
+      completedLoads.value++
     } catch (error) {
       if (request !== generation) return
       console.error(scope === 'recommendations'
@@ -145,6 +148,7 @@ export const useEventsStore = defineStore('events', () => {
       events.value = [...events.value, ...newEvents]
       page = result.page
       hasMore.value = result.hasMore
+      completedLoads.value++
     } catch (error) {
       if (request !== generation) return
       console.error('Impossible de charger la suite des événements Mobilizon.', error)
@@ -156,7 +160,7 @@ export const useEventsStore = defineStore('events', () => {
 
   return {
     events, status, selectedWhen, selectedWhere, selectedCategories, selectedOrganizers, selectedText,
-    loadingMore, moreError, hasMore,
+    loadingMore, moreError, hasMore, completedLoads,
     loadEvents, selectWhen, selectWhere, selectCategories, selectOrganizers, selectText, loadMore,
   }
 })

@@ -62,7 +62,7 @@ export const useFavoritesStore = defineStore('favorites', () => {
   const details = ref<Record<string, EventDetails>>(readDetails())
   const loaded = ref(false)
   const error = ref<string | null>(null)
-  const confirmation = ref<{ id: number; action: 'added' | 'removed' } | null>(null)
+  const confirmation = ref<{ id: number; action: 'added' | 'removed'; uuid: string } | null>(null)
   let confirmationId = 0
 
   function loadFavorites() {
@@ -122,17 +122,37 @@ export const useFavoritesStore = defineStore('favorites', () => {
     }
   }
 
+  // Stocke uniquement les champs de l'aperçu, même depuis la page de détail.
+  function toPreview(event: EventPreview): EventPreview {
+    const { uuid, title, picture, beginsOn, showStartTime, timezone, organizer, category, tags, address } = event
+    return { uuid, title, picture, beginsOn, showStartTime, timezone, organizer, category, tags, address }
+  }
+
+  // Ajoute sans notification un favori repris du navigateur ; renvoie false si l'enregistrement échoue.
+  function importFavorite(event: EventDetails) {
+    loadFavorites()
+    if (!loaded.value) return false
+    if (isFavorite(event.uuid)) return true
+    const updated = [...events.value, toPreview(event)]
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
+    } catch (cause) {
+      console.error('Impossible de sauvegarder un favori transféré.', cause)
+      return false
+    }
+    events.value = updated
+    saveDetails({ ...details.value, [event.uuid]: event })
+    return true
+  }
+
   function toggleFavorite(event: EventPreview) {
     confirmation.value = null
     // Relit le stockage pour ne pas écraser les modifications d'un autre onglet.
     loadFavorites()
     if (!loaded.value) return
 
-    // Stocke uniquement les champs de l'aperçu, même depuis la page de détail.
-    const { uuid, title, picture, beginsOn, showStartTime, timezone, organizer, category, tags, address } = event
-    const preview: EventPreview = {
-      uuid, title, picture, beginsOn, showStartTime, timezone, organizer, category, tags, address,
-    }
+    const { uuid } = event
+    const preview = toPreview(event)
     const removing = isFavorite(uuid)
     const updated = removing
       ? events.value.filter((favorite) => favorite.uuid !== uuid)
@@ -149,7 +169,7 @@ export const useFavoritesStore = defineStore('favorites', () => {
       }
       error.value = null
       // Une nouvelle clé annonce aussi deux actions identiques consécutives au lecteur d'écran.
-      confirmation.value = { id: ++confirmationId, action: removing ? 'removed' : 'added' }
+      confirmation.value = { id: ++confirmationId, action: removing ? 'removed' : 'added', uuid }
     } catch (cause) {
       console.error('Impossible de sauvegarder les favoris locaux.', cause)
       error.value = 'Impossible d’enregistrer vos favoris. Vérifiez le stockage de votre navigateur.'
@@ -165,6 +185,6 @@ export const useFavoritesStore = defineStore('favorites', () => {
   onScopeDispose(() => window.removeEventListener('storage', syncFavorites))
   return {
     events, details, loaded, error, confirmation,
-    loadFavorites, isFavorite, cacheDetails, detailFor, toggleFavorite,
+    loadFavorites, isFavorite, cacheDetails, detailFor, toggleFavorite, importFavorite,
   }
 })

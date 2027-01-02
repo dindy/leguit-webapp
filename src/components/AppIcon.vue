@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import arrowLeft from '../assets/icons/arrow-left.svg?raw'
 import appbarExternal from '../assets/icons/appbar-external.svg?raw'
 import appbarHome from '../assets/icons/appbar-home.svg?raw'
+import appbarInstall from '../assets/icons/appbar-install.svg?raw'
 import calendar from '../assets/icons/calendar.svg?raw'
 import caretBottom from '../assets/icons/caret-bottom.svg?raw'
 import cross from '../assets/icons/cross.svg?raw'
@@ -19,6 +20,7 @@ const icons = {
   arrowLeft,
   appbarExternal,
   appbarHome,
+  appbarInstall,
   calendar,
   caretBottom,
   cross,

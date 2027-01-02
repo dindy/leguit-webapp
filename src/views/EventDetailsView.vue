@@ -7,10 +7,12 @@ import EventMap from '../components/EventMap.vue'
 import FavoriteButton from '../components/FavoriteButton.vue'
 import { fetchEventDetails, type EventDetails } from '../services/mobilizon'
 import { useFavoritesStore } from '../stores/favorites'
+import { useInstallStore } from '../stores/install'
 import { formatEventDetailsDate } from '../utils/eventDate'
 
 const route = useRoute()
 const favorites = useFavoritesStore()
+const install = useInstallStore()
 const event = ref<EventDetails | null>(null)
 const status = ref<'loading' | 'success' | 'not-found' | 'error'>('loading')
 const retry = ref(0)
@@ -41,6 +43,13 @@ watch([() => route.params.uuid, retry], async ([uuid], _previous, onCleanup) => 
     status.value = 'error'
   }
 }, { immediate: true })
+
+// Après 10 secondes de consultation, propose d'installer l'application.
+watch(() => event.value?.uuid, (uuid, _previous, onCleanup) => {
+  if (!uuid) return
+  const timer = window.setTimeout(() => install.request(), 10_000)
+  onCleanup(() => window.clearTimeout(timer))
+})
 
 const dateLabel = computed(() => event.value ? formatEventDetailsDate(event.value) : null)
 // Le HTML fédéré conserve sa mise en forme sans autoriser scripts ni attributs dangereux.

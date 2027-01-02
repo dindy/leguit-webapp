@@ -3,6 +3,7 @@ import { nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppBar from './components/AppBar.vue'
 import AppIcon from './components/AppIcon.vue'
+import InstallPrompt from './components/InstallPrompt.vue'
 import { useFavoritesStore } from './stores/favorites'
 
 const route = useRoute()
@@ -91,6 +92,7 @@ watch(() => favorites.confirmation, (confirmation, _previous, onCleanup) => {
       <AppIcon name="cross" />
     </button>
   </div>
+  <InstallPrompt />
 </template>
 
 <style scoped lang="scss">

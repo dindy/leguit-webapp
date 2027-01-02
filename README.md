@@ -222,3 +222,54 @@ Les styles réutilisables des boutons, y compris leurs états au survol et actif
 Les styles typographiques nommés d'après Figma sont centralisés dans `src/styles/_typography.scss` et réutilisables avec le mixin Sass `style` (par exemple `@include text.style(event-title)` après `@use`).
 
 Utilisez le composant `AppIcon` pour afficher les icônes du projet : leurs proportions sont conservées et leurs traits restent d'une épaisseur de 1,5 px. Ces icônes sont décoratives ; les contrôles qui les utilisent doivent disposer d'un libellé accessible.
+
+## Stratégie UX pour l'installation de la PWA
+
+L'installation n'est proposée que sur mobile et tablette. Sur ordinateur, ni message ni item de menu ne sont ajoutés.
+
+### Proposition par message
+
+Un message est présenté à l'utilisateur pour lui proposer d'installer la PWA sous forme d'application mobile sous certaines conditions :
+- la PWA n'est pas déjà installée en tant qu'application ;
+- le message n'a pas déjà été affiché dans les 3 derniers jours (information gardée dans la mémoire du navigateur);
+- l'utilisateur n'a pas répondu « Non merci » dans les 30 derniers jours ;
+- aucun panneau, menu ou autre notification n'occupe l'écran (sinon l'affichage est reporté) ;
+- une des actions suivantes a été réalisée :
+    * l'utilisateur a ajouté un événement à ses favoris (attendre 10 secondes)
+    * l'utilisateur a consulté les détails d'un événement (attendre 10 secondes) ;
+    * l'utilisateur a déclenché au moins 10 appels à l'API (en comptant les appels de l'infinite scroll et le chargements des événements après modification d'un critère de filtre, ne pas compter le chargement des catégories). Le nombre d'appels est gardé dans la mémoire du navigateur.
+
+Les délais de 10 secondes sont annulés si le favori est retiré ou si l'utilisateur quitte la fiche. Seuls les chargements réussis sont comptés, et le compteur est remis à zéro à chaque affichage du message.
+
+Le message affiché sous forme de toast en utilisant le système actuel de notification est le suivant :
+>Installez l'application pour accéder au Guit depuis votre écran d'accueil. Vos favoris seront disponibles hors-ligne. Pas de téléchargement via le store.
+
+Deux boutons seront proposés :
+- Installer
+- Non merci
+
+### Proposition dans le menu
+
+Si la PWA n'a pas déjà été installée un item "Installer l'app" est ajouté au menu principal (et à la navigation des tablettes larges).
+
+Une installation est reconnue lorsque l'application est lancée en mode autonome ou après l'événement `appinstalled`. Safari sur iOS ne permet pas de la détecter : la proposition y reste visible.
+
+### Interception de l'événement du navigateur
+
+L'application écoute l'événement `beforeinstallprompt` et intercepte la demande qui est mise en cache pour pouvoir être réutilisée ultérieurement. La méthode `preventDefault()` est appelée pour garder le contrôle sur l'UX de l'installation.
+
+### Installation
+
+Lorsque l'utilisateur clique sur le bouton "Installer" via le menu ou le message :
+- Sur chromium, si un événement `beforeinstallprompt` a été émis, utiliser la méthode `prompt()` pour installer la PWA.
+- Sur les navigateurs sur iOS / iPadOS (Safari, Chrome, Firefox, Edge), afficher les instructions adaptées au navigateur.
+- Pour Firefox sur Android, afficher les instructions adaptées.
+- Si la PWA est ouverte dans une webview, afficher un écran ou une bannière demandant à l'utilisateur d'ouvrir la page dans son navigateur par défaut ("Appuyez sur les trois points en haut à droite > Ouvrir dans Safari / Chrome"), accompagné d'un bouton "Copier le lien" pour faciliter la manipulation.
+- Sur un navigateur Chromium Android sans événement `beforeinstallprompt`, afficher les instructions manuelles (menu du navigateur).
+- Dans tous les autres cas, demander à l'utilisateur d'ouvrir l'application avec un autre navigateur (Firefox ou Chrome) avec un bouton "Copier le lien" pour faciliter la manipulation.
+
+### Transfert des favoris sur iOS
+
+L'application installée ne partage pas le `localStorage` du navigateur. Dans le navigateur iOS, les identifiants des favoris (100 au maximum, prochains événements en priorité) sont donc copiés dans un cookie valable 7 jours. Au lancement de l'application installée, leur détail est chargé puis ajouté aux favoris ; les échecs sont retentés au retour du réseau. Ce cookie est envoyé à l'hébergeur avec les requêtes et ne contient que des identifiants publics.
+
+Limites : la copie n'a lieu qu'au moment de l'installation et nécessite iOS 17.2. Elle doit être vérifiée sur un appareil réel, en particulier depuis Chrome, Firefox et Edge.

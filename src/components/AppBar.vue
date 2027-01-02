@@ -6,8 +6,10 @@ import Logo from './Logo.vue'
 import WhatFilter from './WhatFilter.vue'
 import WhenFilter from './WhenFilter.vue'
 import WhereFilter from './WhereFilter.vue'
+import { useInstallStore } from '../stores/install'
 
 const route = useRoute()
+const install = useInstallStore()
 const menuOpen = ref(false)
 const menuDialog = ref<HTMLDialogElement | null>(null)
 const menuButton = ref<HTMLButtonElement | null>(null)
@@ -36,6 +38,11 @@ function closeMenu() {
     menuDialog.value.close()
   }
   menuOpen.value = false
+}
+
+function installFromMenu() {
+  closeMenu()
+  void install.install()
 }
 
 function closeOnBackdrop(event: MouseEvent) {
@@ -97,6 +104,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
         </RouterLink>
         <a :href="instanceUrl.href"><AppIcon name="appbarExternal" />Instance Mobilizon</a>
         <a href="https://info.leguit.org"><AppIcon name="appbarExternal" />Qui sommes-nous ?</a>
+        <!-- Les tablettes larges n'ont pas de menu : l'installation reste proposée ici. -->
+        <button v-if="install.available" class="install-link" type="button" @click="install.install()">
+          <AppIcon name="appbarInstall" />Installer l'app
+        </button>
       </nav>
     </div>
   </header>
@@ -158,6 +169,9 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
       </RouterLink>
       <a :href="instanceUrl.href"><AppIcon name="appbarExternal" />Instance Mobilizon</a>
       <a href="https://info.leguit.org"><AppIcon name="appbarExternal" />Qui sommes-nous ?</a>
+      <button v-if="install.available" class="install-link" type="button" @click="installFromMenu">
+        <AppIcon name="appbarInstall" />Installer l'app
+      </button>
     </nav>
   </dialog>
 </template>
@@ -252,8 +266,17 @@ onBeforeUnmount(() => window.removeEventListener('resize', closeOnDesktop))
   mix-blend-mode: multiply;
 }
 
+.install-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
 .menu__links a,
-.appbar__desktop-nav a {
+.menu__links .install-link,
+.appbar__desktop-nav a,
+.appbar__desktop-nav .install-link {
   @include text.style(main-menu-item-label);
 
   display: inline-flex;
